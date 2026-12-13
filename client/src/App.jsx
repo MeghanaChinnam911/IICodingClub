@@ -7,6 +7,7 @@ import ProblemHub from './components/ProblemHub';
 import SyllabusView from './components/SyllabusView';
 import LeaderboardView from './components/LeaderboardView';
 import CoordinatorDashboard from './components/CoordinatorDashboard';
+import CoordinatorLeetCodeModal from './components/CoordinatorLeetCodeModal';
 
 function buildLocalSummary(problemList, moduleList) {
   const totalProblems = problemList.length;
@@ -93,6 +94,7 @@ export default function App() {
   const [loadingProblems, setLoadingProblems] = useState(false);
   const [syncingLc, setSyncingLc] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState(null);
+  const [showCoordinatorLcPrompt, setShowCoordinatorLcPrompt] = useState(false);
   const requestSeqRef = useRef({});
   const problemsRef = useRef([]);
   const pendingReturnSyncRef = useRef(false);
@@ -149,6 +151,14 @@ export default function App() {
     apiRequest('/auth/me')
       .then((res) => {
         setUser(res.user);
+        if (res.user?.role === 'coordinator' && !res.user?.leetcodeUsername) {
+          const dismissed = sessionStorage.getItem(
+            `vcc_coord_lc_prompt_dismissed_${res.user.id}`
+          );
+          if (!dismissed) {
+            setShowCoordinatorLcPrompt(true);
+          }
+        }
       })
       .catch(() => {
         setStoredToken(null);
@@ -294,6 +304,19 @@ export default function App() {
     setUser(userObj);
     setSyncFeedback(null);
     setActiveTab(userObj.role === 'coordinator' ? 'admin' : 'problems');
+    if (userObj.role === 'coordinator' && !userObj.leetcodeUsername) {
+      sessionStorage.removeItem(`vcc_coord_lc_prompt_dismissed_${userObj.id}`);
+      setShowCoordinatorLcPrompt(true);
+    } else {
+      setShowCoordinatorLcPrompt(false);
+    }
+  }
+
+  function handleDismissCoordinatorLcPrompt() {
+    if (user?.id) {
+      sessionStorage.setItem(`vcc_coord_lc_prompt_dismissed_${user.id}`, '1');
+    }
+    setShowCoordinatorLcPrompt(false);
   }
 
   function handleLogout() {
@@ -302,6 +325,7 @@ export default function App() {
     setProblems([]);
     setSummary(null);
     setSyncFeedback(null);
+    setShowCoordinatorLcPrompt(false);
     setActiveTab('problems');
     publishPortalAuth(null);
   }
@@ -314,6 +338,10 @@ export default function App() {
     });
     if (res.user) {
       setUser(res.user);
+      if (res.user.leetcodeUsername) {
+        sessionStorage.removeItem(`vcc_coord_lc_prompt_dismissed_${res.user.id}`);
+        setShowCoordinatorLcPrompt(false);
+      }
     }
     await fetchProblems({ silent: true, noSync: true });
     return res;
@@ -444,6 +472,13 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        {user.role === 'coordinator' && !user.leetcodeUsername && showCoordinatorLcPrompt && (
+          <CoordinatorLeetCodeModal
+            user={user}
+            onSaveUsername={handleSaveLeetCodeUsername}
+            onDismiss={handleDismissCoordinatorLcPrompt}
+          />
+        )}
         {activeTab === 'problems' && (
           loadingProblems && problems.length === 0 ? (
             <div className="py-16 text-center text-sm text-slate-500">

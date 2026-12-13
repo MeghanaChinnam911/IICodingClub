@@ -33,15 +33,7 @@ export default function CoordinatorDashboard({
     };
   }, []);
 
-  if (loading && !overview) {
-    return <div className="py-12 text-center text-sm text-slate-500">Loading coordinator dashboard...</div>;
-  }
-
-  if (!overview) {
-    return <div className="py-12 text-center text-sm text-rose-500">Unable to load coordinator analytics.</div>;
-  }
-
-  const filteredStudents = (overview.studentDirectory || []).filter((st) => {
+  const filteredStudents = (overview?.studentDirectory || []).filter((st) => {
     if (batchFilter !== 'all' && st.batch !== Number(batchFilter)) return false;
     if (studentQuery.trim()) {
       const q = studentQuery.toLowerCase();
@@ -58,13 +50,13 @@ export default function CoordinatorDashboard({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
+          <h2 className="vcc-heading-main text-lg sm:text-xl font-bold flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             Coordinator Analytics Dashboard
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="vcc-text-secondary text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             Monitor batch completion rates, module mastery, and registered student progress.
           </p>
         </div>
@@ -82,6 +74,17 @@ export default function CoordinatorDashboard({
         onOpenProblem={onOpenProblem}
         showPersonalProgress={true}
       />
+
+      {loading && !overview ? (
+        <div className="py-12 text-center text-sm text-slate-500">
+          Loading coordinator analytics...
+        </div>
+      ) : !overview ? (
+        <div className="py-12 text-center text-sm text-rose-500">
+          Unable to load coordinator analytics.
+        </div>
+      ) : (
+        <>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -239,6 +242,8 @@ export default function CoordinatorDashboard({
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

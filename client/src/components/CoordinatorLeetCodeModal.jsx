@@ -98,7 +98,7 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                pattern="[A-Za-z0-9_-]{1,30}"
+                pattern="[A-Za-z0-9_\-]{1,30}"
                 title="Public LeetCode username (letters, numbers, _ or -)"
                 placeholder="e.g. coordinator_dsa"
                 className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"

@@ -285,7 +285,7 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
                     type="text"
                     value={leetcodeUsername}
                     onChange={(e) => setLeetcodeUsername(e.target.value)}
-                    pattern="[A-Za-z0-9_-]{1,30}"
+                    pattern="[A-Za-z0-9_\-]{1,30}"
                     title="Public LeetCode username (letters, numbers, _ or -)"
                     placeholder="e.g. rahul_dsa"
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"

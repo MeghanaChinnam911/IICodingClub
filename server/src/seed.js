@@ -23,14 +23,16 @@ async function ensureFixedCoordinator() {
     {
       $set: {
         regNo: 'COORDINATOR',
+        role: 'coordinator',
+      },
+      $setOnInsert: {
         name: 'Program Coordinator',
         email: coordEmail,
         passwordHash,
-        role: 'coordinator',
         section: 1,
         batch: 1,
+        progress: [],
       },
-      $setOnInsert: { progress: [] },
     },
     { upsert: true, new: true }
   );

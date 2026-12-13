@@ -369,7 +369,7 @@ export default function ProfileView({
                   value={leetcodeUsername}
                   onChange={(e) => setLeetcodeUsername(e.target.value)}
                   placeholder="Enter public LeetCode username (leave blank to unlink)"
-                  pattern="[A-Za-z0-9_-]{1,30}"
+                  pattern="[A-Za-z0-9_\-]{1,30}"
                   title="Public LeetCode username (letters, numbers, _ or -)"
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />

@@ -9,6 +9,11 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import ProgressOverview from './ProgressOverview';
+import {
+  getStatusMeta,
+  normalizeClientStatus,
+  computeClientModuleStats,
+} from '../utils/problemStatus';
 
 const DIFFICULTY_STYLES = {
   Easy: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
@@ -16,12 +21,24 @@ const DIFFICULTY_STYLES = {
   Hard: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800',
 };
 
+const STATUS_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'not_started', label: 'Not Started' },
+  { id: 'review', label: 'Needs Review' },
+  { id: 'solved', label: 'Solved' },
+];
+
+function StatusIcon({ statusKey }) {
+  if (statusKey === 'solved') return <CheckCircle2 className="w-3.5 h-3.5" />;
+  if (statusKey === 'review') return <Clock className="w-3.5 h-3.5" />;
+  return <Circle className="w-3.5 h-3.5" />;
+}
+
 export default function ProblemHub({
   problems,
   modules,
   summary,
-  onUpdateStatus,
-  updatingLc,
+  onOpenProblem,
 }) {
   const [search, setSearch] = useState('');
   const [selectedModule, setSelectedModule] = useState('all');
@@ -31,11 +48,12 @@ export default function ProblemHub({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return problems.filter((p) => {
+      const normStatus = normalizeClientStatus(p.userStatus);
       if (selectedModule !== 'all' && p.module !== Number(selectedModule)) return false;
       if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
-      if (statusFilter === 'solved' && p.userStatus !== 'solved') return false;
-      if (statusFilter === 'review' && p.userStatus !== 'review') return false;
-      if (statusFilter === 'todo' && p.userStatus !== null) return false;
+      if (statusFilter === 'solved' && normStatus !== 'solved') return false;
+      if (statusFilter === 'review' && normStatus !== 'review') return false;
+      if (statusFilter === 'not_started' && normStatus !== null) return false;
       if (q) {
         const hay = `${p.lcNumber} lc ${p.lcNumber} ${p.title} ${p.moduleName} ${p.primaryAlgorithm}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -44,21 +62,17 @@ export default function ProblemHub({
     });
   }, [problems, search, selectedModule, difficulty, statusFilter]);
 
-  function openLeetCode(url) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
-  function handleToggleSolved(e, problem) {
-    e.stopPropagation();
-    const next = problem.userStatus === 'solved' ? null : 'solved';
-    onUpdateStatus(problem.lcNumber, next);
-  }
-
-  function handleToggleReview(e, problem) {
-    e.stopPropagation();
-    const next = problem.userStatus === 'review' ? null : 'review';
-    onUpdateStatus(problem.lcNumber, next);
-  }
+  const activeModuleStats = useMemo(() => {
+    if (selectedModule === 'all') return null;
+    const modNum = Number(selectedModule);
+    const modProblems = problems.filter((p) => p.module === modNum);
+    const modInfo = modules.find((m) => m.id === modNum);
+    return {
+      module: modNum,
+      name: modInfo?.name || `Module ${modNum}`,
+      ...computeClientModuleStats(modProblems),
+    };
+  }, [problems, modules, selectedModule]);
 
   return (
     <div className="space-y-6">
@@ -69,7 +83,7 @@ export default function ProblemHub({
       />
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+      <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
           <div className="lg:col-span-5 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -86,6 +100,7 @@ export default function ProblemHub({
             <select
               value={selectedModule}
               onChange={(e) => setSelectedModule(e.target.value)}
+              aria-label="Filter by module"
               className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">All 10 Modules (104 Problems)</option>
@@ -101,6 +116,7 @@ export default function ProblemHub({
             <select
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value)}
+              aria-label="Filter by difficulty"
               className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">All Difficulties</option>
@@ -114,21 +130,39 @@ export default function ProblemHub({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by status"
               className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="all">All Statuses</option>
-              <option value="solved">Solved</option>
+              <option value="not_started">Not Started</option>
               <option value="review">Needs Review</option>
-              <option value="todo">Not Started</option>
+              <option value="solved">Solved</option>
             </select>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span className="flex items-center gap-1.5">
-            <Filter className="w-3.5 h-3.5" />
-            Showing <strong className="text-slate-800 dark:text-slate-200">{filtered.length}</strong> of {problems.length} curriculum problems • Click any problem row/card to open on LeetCode
-          </span>
+        {/* Quick Status Filter Pills */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STATUS_FILTERS.map((sf) => {
+              const active = statusFilter === sf.id;
+              return (
+                <button
+                  key={sf.id}
+                  type="button"
+                  onClick={() => setStatusFilter(sf.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                    active
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                  }`}
+                >
+                  {sf.label}
+                </button>
+              );
+            })}
+          </div>
+
           {(search || selectedModule !== 'all' || difficulty !== 'all' || statusFilter !== 'all') && (
             <button
               type="button"
@@ -138,71 +172,104 @@ export default function ProblemHub({
                 setDifficulty('all');
                 setStatusFilter('all');
               }}
-              className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" /> Reset filters
             </button>
           )}
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span className="vcc-text-secondary flex items-center gap-1.5">
+            <Filter className="w-3.5 h-3.5" />
+            Showing <strong className="vcc-text-primary text-slate-800 dark:text-slate-200">{filtered.length}</strong> of {problems.length} curriculum problems • Click any problem to open on LeetCode (status updates automatically)
+          </span>
+        </div>
+
+        {activeModuleStats && (
+          <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="vcc-heading-section font-semibold text-slate-800 dark:text-slate-200">
+              Module {activeModuleStats.module}: {activeModuleStats.name}
+            </span>
+            <div className="flex flex-wrap items-center gap-3 font-medium">
+              <span>{activeModuleStats.total} Total</span>
+              <span className="text-emerald-700 dark:text-emerald-400">{activeModuleStats.solved} Solved</span>
+              <span className="text-orange-700 dark:text-orange-400">{activeModuleStats.review} Needs Review</span>
+              <span className="text-slate-600 dark:text-slate-400">{activeModuleStats.notStarted} Not Started</span>
+              <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                Completion: {activeModuleStats.percentage}%
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Problem List */}
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500">
+        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500">
           No problems match the current filters.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {filtered.map((prob) => {
-            const isSolved = prob.userStatus === 'solved';
-            const isReview = prob.userStatus === 'review';
-            const isBusy = updatingLc === prob.lcNumber;
+            const statusMeta = getStatusMeta(prob.userStatus);
+            const isSolved = statusMeta.key === 'solved';
+            const isReview = statusMeta.key === 'review';
 
             return (
               <div
                 key={prob.lcNumber}
                 role="link"
                 tabIndex={0}
-                onClick={() => openLeetCode(prob.url)}
+                onClick={() => onOpenProblem(prob)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    openLeetCode(prob.url);
+                    onOpenProblem(prob);
                   }
                 }}
                 className={`group rounded-2xl border p-4 transition cursor-pointer flex flex-col justify-between gap-3 shadow-sm hover:shadow-md ${
                   isSolved
                     ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200 dark:border-emerald-900/60'
                     : isReview
-                    ? 'bg-amber-50/40 dark:bg-amber-950/15 border-amber-200 dark:border-amber-900/60'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
+                    ? 'bg-orange-50/40 dark:bg-orange-950/15 border-orange-200 dark:border-orange-900/60'
+                    : 'vcc-card bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        LC {prob.lcNumber}
-                      </span>
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          LC {prob.lcNumber}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                            DIFFICULTY_STYLES[prob.difficulty]
+                          }`}
+                        >
+                          {prob.difficulty}
+                        </span>
+                        <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
+                          Mod {prob.module}
+                        </span>
+                      </div>
+
                       <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
-                          DIFFICULTY_STYLES[prob.difficulty]
-                        }`}
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.badgeClass}`}
                       >
-                        {prob.difficulty}
-                      </span>
-                      <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">
-                        Mod {prob.module}
+                        <StatusIcon statusKey={statusMeta.key} />
+                        {statusMeta.label}
                       </span>
                     </div>
 
-                    <h3 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition flex items-center gap-1.5">
+                    <h3 className="vcc-heading-module font-semibold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition flex items-center gap-1.5">
                       <span className="truncate">{prob.title}</span>
                       <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-60 group-hover:opacity-100" />
                     </h3>
 
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
+                    <div className="vcc-text-secondary text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="vcc-text-primary font-medium text-slate-700 dark:text-slate-300">
                         {prob.moduleName}
                       </span>
                       <span>•</span>
@@ -211,50 +278,28 @@ export default function ProblemHub({
                   </div>
                 </div>
 
-                {/* Action Controls */}
+                {/* Read-only Footer & LeetCode Link */}
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={(e) => handleToggleSolved(e, prob)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer ${
-                        isSolved
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
-                      }`}
-                    >
-                      {isSolved ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : (
-                        <Circle className="w-3.5 h-3.5" />
-                      )}
-                      {isSolved ? 'Solved' : 'Mark Solved'}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={(e) => handleToggleReview(e, prob)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer ${
-                        isReview
-                          ? 'bg-amber-500 text-white border-amber-500'
-                          : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400'
-                      }`}
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                      {isReview ? 'Needs Review' : 'Review'}
-                    </button>
-                  </div>
+                  <span className="vcc-text-secondary text-[11px] text-slate-500 dark:text-slate-400">
+                    {isSolved
+                      ? 'Verified Accepted on LeetCode'
+                      : isReview
+                      ? 'Opened — awaiting Accepted submission'
+                      : 'Click to open on LeetCode'}
+                  </span>
 
                   <a
                     href={prob.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onOpenProblem(prob);
+                    }}
                     className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
                   >
-                    Solve <ExternalLink className="w-3 h-3" />
+                    Open on LeetCode <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
               </div>
@@ -265,4 +310,3 @@ export default function ProblemHub({
     </div>
   );
 }
-

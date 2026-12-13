@@ -47,7 +47,8 @@ app.use(
       const clean = origin.replace(/\/+$/, '');
       if (
         defaultAllowed.has(clean) ||
-        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean) ||
+        /^chrome-extension:\/\/[a-p]{32}$/i.test(clean)
       ) {
         return callback(null, true);
       }

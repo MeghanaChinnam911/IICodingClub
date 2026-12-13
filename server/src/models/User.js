@@ -4,6 +4,7 @@ const progressItemSchema = new mongoose.Schema(
   {
     lcNumber: { type: Number, required: true },
     status: { type: String, enum: ['solved', 'review'], required: true },
+    submissionId: { type: String, default: null },
     updatedAt: { type: Date, default: Date.now },
   },
   { _id: false }

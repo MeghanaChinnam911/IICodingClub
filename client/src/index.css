@@ -1,6 +1,22 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  color-scheme: light;
+  --vcc-bg: #F5F7FB;
+  --vcc-card: #FFFFFF;
+  --vcc-heading-main: #172554;
+  --vcc-heading-module: #1E293B;
+  --vcc-heading-section: #1E293B;
+  --vcc-text-primary: #334155;
+  --vcc-text-secondary: #64748B;
+  --vcc-border: #E2E8F0;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
 @layer base {
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -8,5 +24,54 @@
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+  :where(:root:not(.dark)) body {
+    background-color: var(--vcc-bg);
+    color: var(--vcc-text-primary);
+  }
+  :where(:root:not(.dark)) :is(h1, h2) {
+    color: var(--vcc-heading-main);
+  }
+  :where(:root:not(.dark)) :is(h3, h4) {
+    color: var(--vcc-heading-module);
+  }
 }
 
+@layer utilities {
+  :where(:root:not(.dark)) .vcc-main-bg,
+  :where(:root:not(.dark)) .bg-slate-50 {
+    background-color: var(--vcc-bg);
+  }
+
+  :where(:root:not(.dark)) .vcc-card,
+  :where(:root:not(.dark)) .bg-white {
+    background-color: var(--vcc-card);
+  }
+
+  :where(:root:not(.dark)) .vcc-border,
+  :where(:root:not(.dark)) .border-slate-200 {
+    border-color: var(--vcc-border);
+  }
+
+  :where(:root:not(.dark)) .vcc-heading-main {
+    color: var(--vcc-heading-main);
+  }
+
+  :where(:root:not(.dark)) .vcc-heading-module {
+    color: var(--vcc-heading-module);
+  }
+
+  :where(:root:not(.dark)) .vcc-heading-section {
+    color: var(--vcc-heading-section);
+  }
+
+  :where(:root:not(.dark)) .vcc-text-primary,
+  :where(:root:not(.dark)) .text-slate-700,
+  :where(:root:not(.dark)) .text-slate-800 {
+    color: var(--vcc-text-primary);
+  }
+
+  :where(:root:not(.dark)) .vcc-text-secondary,
+  :where(:root:not(.dark)) .text-slate-500 {
+    color: var(--vcc-text-secondary);
+  }
+}

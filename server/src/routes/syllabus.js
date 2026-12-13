@@ -2,15 +2,14 @@ import express from 'express';
 import Problem from '../models/Problem.js';
 import { SYLLABUS_MODULES } from '../data/syllabus.js';
 import { requireAuth } from '../middleware/auth.js';
+import { buildProgressStatusMap } from './problems.js';
 
 const router = express.Router();
 
 router.get('/', requireAuth, async (req, res) => {
   try {
     const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-    const statusMap = new Map(
-      (req.user.progress || []).map((p) => [p.lcNumber, p.status])
-    );
+    const statusMap = buildProgressStatusMap(req.user.progress);
 
     const byModule = new Map();
     for (const p of problems) {

@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Vignan Coding Club — LeetCode Verifier",
+  "version": "1.0.0",
+  "description": "Automatically verifies Accepted LeetCode submissions and syncs Solved status to your Vignan Coding Club DSA account.",
+  "permissions": ["storage", "tabs", "scripting"],
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "https://www.leetcode.com/*",
+    "https://iicodingclub.onrender.com/*",
+    "https://*.vercel.app/*",
+    "http://localhost:5173/*",
+    "http://localhost:5000/*",
+    "http://127.0.0.1:5173/*",
+    "http://127.0.0.1:5000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://leetcode.com/*", "https://www.leetcode.com/*"],
+      "js": ["leetcode-interceptor.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://leetcode.com/*", "https://www.leetcode.com/*"],
+      "js": ["leetcode-bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://localhost:5173/*",
+        "http://localhost:5000/*",
+        "http://127.0.0.1:5173/*",
+        "http://127.0.0.1:5000/*",
+        "https://iicodingclub.onrender.com/*",
+        "https://*.vercel.app/*"
+      ],
+      "js": ["portal-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

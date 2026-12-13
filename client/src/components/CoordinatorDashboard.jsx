@@ -1,37 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, Users, BarChart3, Search } from 'lucide-react';
 import { apiRequest } from '../utils/api';
-import LeetCodeSyncCard from './LeetCodeSyncCard';
+import CoordinatorReportsPanel from './CoordinatorReportsPanel';
+import CoordinatorStudentLeetCodeManager from './CoordinatorStudentLeetCodeManager';
 
-export default function CoordinatorDashboard({
-  user,
-  problems = [],
-  summary,
-  syncingLc,
-  syncFeedback,
-  onSaveLeetCodeUsername,
-  onSyncNow,
-  onOpenProblem,
-}) {
+export default function CoordinatorDashboard() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [studentQuery, setStudentQuery] = useState('');
   const [batchFilter, setBatchFilter] = useState('all');
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [reportRefreshKey, setReportRefreshKey] = useState(0);
+
+  const loadOverview = useCallback(async () => {
+    try {
+      const res = await apiRequest('/admin/overview');
+      setOverview(res);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    apiRequest('/admin/overview')
-      .then((res) => {
-        if (active) setOverview(res);
-      })
-      .catch((err) => console.error(err))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadOverview();
+  }, [loadOverview]);
+
+  async function handleStudentUsernameUpdated() {
+    await loadOverview();
+    setReportRefreshKey((k) => k + 1);
+  }
 
   const filteredStudents = (overview?.studentDirectory || []).filter((st) => {
     if (batchFilter !== 'all' && st.batch !== Number(batchFilter)) return false;
@@ -61,19 +60,6 @@ export default function CoordinatorDashboard({
           </p>
         </div>
       </div>
-
-      {/* Coordinator Profile & Personal LeetCode Progress (isolated from student cohort metrics) */}
-      <LeetCodeSyncCard
-        user={user}
-        summary={summary}
-        problems={problems}
-        syncing={syncingLc}
-        syncFeedback={syncFeedback}
-        onSaveUsername={onSaveLeetCodeUsername}
-        onSyncNow={onSyncNow}
-        onOpenProblem={onOpenProblem}
-        showPersonalProgress={true}
-      />
 
       {loading && !overview ? (
         <div className="py-12 text-center text-sm text-slate-500">
@@ -213,10 +199,12 @@ export default function CoordinatorDashboard({
                   <tr>
                     <th className="py-2 px-3">Reg No</th>
                     <th className="py-2 px-3">Name</th>
+                    <th className="py-2 px-3">LeetCode</th>
                     <th className="py-2 px-3">Section</th>
                     <th className="py-2 px-3">Batch</th>
                     <th className="py-2 px-3">Solved</th>
                     <th className="py-2 px-3">Review</th>
+                    <th className="py-2 px-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -226,6 +214,9 @@ export default function CoordinatorDashboard({
                         {st.regNo}
                       </td>
                       <td className="py-2 px-3 font-semibold">{st.name}</td>
+                      <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-300">
+                        {st.leetcodeUsername ? `@${st.leetcodeUsername}` : '—'}
+                      </td>
                       <td className="py-2 px-3">Sec {st.section}</td>
                       <td className="py-2 px-3">Batch {st.batch}</td>
                       <td className="py-2 px-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
@@ -233,6 +224,15 @@ export default function CoordinatorDashboard({
                       </td>
                       <td className="py-2 px-3 font-mono text-amber-600 dark:text-amber-400">
                         {st.review}
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedStudentId(st.id)}
+                          className="px-2 py-1 rounded-md border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-[11px] font-semibold cursor-pointer"
+                        >
+                          Manage LC
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -242,6 +242,17 @@ export default function CoordinatorDashboard({
           )}
         </div>
       </div>
+
+      {/* Coordinator Student LeetCode Username Management */}
+      <CoordinatorStudentLeetCodeManager
+        students={overview.studentDirectory || []}
+        totalProblems={overview.totals.totalProblems}
+        preselectedStudentId={selectedStudentId}
+        onStudentUpdated={handleStudentUsernameUpdated}
+      />
+
+      {/* Coordinator Reports & Downloads Section */}
+      <CoordinatorReportsPanel refreshKey={reportRefreshKey} />
         </>
       )}
     </div>

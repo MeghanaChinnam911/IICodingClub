@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import { getBatchForSection } from '../config/batchConfig.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import {
+  assignLeetCodeUsernameAndSync,
   normalizeLeetCodeUsername,
   syncUserLeetCodeProgress,
   validateLeetCodeUsername,
@@ -13,9 +14,62 @@ const router = express.Router();
 
 const REG_NO_REGEX = /^251FA04[A-Z0-9]{3}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DATA_IMAGE_REGEX = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_PROFILE_PIC_LENGTH = 350000;
+
+const DUPLICATE_EMAIL_MSG =
+  'This email address is already registered. Please use a different email address.';
+const DUPLICATE_LEETCODE_MSG =
+  'This LeetCode username is already associated with another member. Please use a different username.';
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function validateProfilePictureInput(raw) {
+  if (raw === undefined) return { provided: false, value: undefined };
+  if (raw === null || String(raw).trim() === '') return { provided: true, value: null };
+  const val = String(raw).trim();
+  if (DATA_IMAGE_REGEX.test(val)) {
+    if (val.length > MAX_PROFILE_PIC_LENGTH) {
+      return {
+        provided: true,
+        error: 'Profile picture file is too large. Please upload a smaller image (under 250 KB).',
+      };
+    }
+    return { provided: true, value: val };
+  }
+  if (/^https?:\/\/\S+$/i.test(val) && val.length <= 500) {
+    return { provided: true, value: val };
+  }
+  return {
+    provided: true,
+    error: 'Profile picture must be a valid PNG/JPG/WEBP/GIF upload or http(s) image URL.',
+  };
+}
+
+function handleDuplicateKeyError(err, res) {
+  if (!err || err.code !== 11000) return false;
+  const fields = Object.keys(err.keyPattern || err.keyValue || {});
+  const msg = String(err.message || '');
+  if (fields.includes('email') || msg.includes('email')) {
+    res.status(409).json({ error: DUPLICATE_EMAIL_MSG });
+    return true;
+  }
+  if (
+    fields.includes('leetcodeUsernameLower') ||
+    fields.includes('leetcodeUsername') ||
+    msg.includes('leetcodeUsername')
+  ) {
+    res.status(409).json({ error: DUPLICATE_LEETCODE_MSG });
+    return true;
+  }
+  if (fields.includes('regNo') || msg.includes('regNo')) {
+    res.status(409).json({ error: 'An account with this Registration No already exists.' });
+    return true;
+  }
+  res.status(409).json({ error: 'A duplicate record conflict occurred.' });
+  return true;
 }
 
 function serializeUser(user) {
@@ -26,6 +80,7 @@ function serializeUser(user) {
     email: user.email,
     role: user.role,
     section: user.section,
+    profilePicture: user.profilePicture || null,
     leetcodeUsername: user.leetcodeUsername || null,
     leetcodeSync: user.leetcodeSync || {
       status: user.leetcodeUsername ? 'ok' : 'unlinked',
@@ -38,11 +93,22 @@ function serializeUser(user) {
       solved: (user.progress || []).filter((p) => p.status === 'solved').length,
       review: (user.progress || []).filter((p) => p.status === 'review').length,
     },
+    createdAt: user.createdAt || null,
+    updatedAt: user.updatedAt || null,
   };
   if (user.role === 'coordinator') {
     base.batch = user.batch;
   }
   return base;
+}
+
+async function checkEmailAvailability(cleanEmail, excludeUserId = null) {
+  if (!cleanEmail) return null;
+  const query = { email: cleanEmail.toLowerCase() };
+  if (excludeUserId) {
+    query._id = { $ne: excludeUserId };
+  }
+  return User.findOne(query).select('_id').lean();
 }
 
 async function checkLeetCodeUsernameAvailability(canonicalUsername, excludeUserId = null) {
@@ -99,10 +165,10 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const existingEmail = await User.findOne({ email: cleanEmail });
+    const existingEmail = await checkEmailAvailability(cleanEmail);
     if (existingEmail) {
       return res.status(409).json({
-        error: 'An account with this email address already exists.',
+        error: DUPLICATE_EMAIL_MSG,
       });
     }
 
@@ -124,7 +190,7 @@ router.post('/register', async (req, res) => {
       const claimed = await checkLeetCodeUsernameAvailability(verifiedLeetCodeUsername);
       if (claimed) {
         return res.status(409).json({
-          error: `LeetCode username "${verifiedLeetCodeUsername}" is already connected to another account.`,
+          error: DUPLICATE_LEETCODE_MSG,
         });
       }
     }
@@ -139,6 +205,9 @@ router.post('/register', async (req, res) => {
       section: secNum,
       batch,
       leetcodeUsername: verifiedLeetCodeUsername,
+      leetcodeUsernameLower: verifiedLeetCodeUsername
+        ? verifiedLeetCodeUsername.toLowerCase()
+        : undefined,
       leetcodeSync: {
         status: verifiedLeetCodeUsername ? 'ok' : 'unlinked',
         lastSyncedAt: null,
@@ -160,6 +229,7 @@ router.post('/register', async (req, res) => {
     const token = signToken(freshUser);
     res.status(201).json({ token, user: serializeUser(freshUser) });
   } catch (err) {
+    if (handleDuplicateKeyError(err, res)) return;
     res.status(500).json({ error: err.message || 'Registration failed' });
   }
 });
@@ -199,67 +269,117 @@ router.get('/me', requireAuth, async (req, res) => {
   res.json({ user: serializeUser(req.user) });
 });
 
-async function handleUpdateLeetCodeUsername(req, res) {
-  try {
-    const rawUsername = req.body?.leetcodeUsername;
-    const cleaned = normalizeLeetCodeUsername(rawUsername);
+router.get('/profile', requireAuth, async (req, res) => {
+  res.json({ user: serializeUser(req.user) });
+});
 
+async function handleUpdateProfile(req, res) {
+  try {
     const user = await User.findById(req.user._id);
     if (!user) {
       return res.status(404).json({ error: 'User account not found.' });
     }
 
-    if (!cleaned) {
-      user.leetcodeUsername = null;
-      user.leetcodeSync = {
-        status: 'unlinked',
-        lastSyncedAt: null,
-        lastError: null,
-        lastCheckedCount: 0,
-        partialHistory: false,
-      };
-      await user.save();
-      return res.json({
-        user: serializeUser(user),
-        syncResult: { ok: true, syncStatus: 'unlinked' },
-      });
+    const { name, email, leetcodeUsername, profilePicture } = req.body || {};
+
+    if (name !== undefined) {
+      const cleanName = String(name).trim();
+      if (cleanName.length < 2 || cleanName.length > 80) {
+        return res.status(400).json({ error: 'Full Name must be between 2 and 80 characters.' });
+      }
+      user.name = cleanName;
     }
 
-    const validation = await validateLeetCodeUsername(cleaned);
-    if (!validation.valid) {
-      const status = validation.reason === 'UNAVAILABLE' ? 503 : 400;
-      return res.status(status).json({ error: validation.error });
+    if (email !== undefined) {
+      const cleanEmail = String(email).trim().toLowerCase();
+      if (!EMAIL_REGEX.test(cleanEmail)) {
+        return res.status(400).json({ error: 'Please enter a valid email address.' });
+      }
+      if (cleanEmail !== user.email) {
+        const existingEmail = await checkEmailAvailability(cleanEmail, req.user._id);
+        if (existingEmail) {
+          return res.status(409).json({ error: DUPLICATE_EMAIL_MSG });
+        }
+        user.email = cleanEmail;
+      }
     }
 
-    const canonical = validation.canonicalUsername;
-    const claimed = await checkLeetCodeUsernameAvailability(canonical, req.user._id);
-    if (claimed) {
-      return res.status(409).json({
-        error: `LeetCode username "${canonical}" is already linked to another account.`,
-      });
+    const picCheck = validateProfilePictureInput(profilePicture);
+    if (picCheck.provided) {
+      if (picCheck.error) {
+        return res.status(400).json({ error: picCheck.error });
+      }
+      user.profilePicture = picCheck.value;
     }
 
-    user.leetcodeUsername = canonical;
-    user.leetcodeSync = {
-      status: 'ok',
-      lastSyncedAt: null,
-      lastError: null,
-      lastCheckedCount: 0,
-      partialHistory: false,
-    };
+    let pendingLcUpdate = false;
+    if (leetcodeUsername !== undefined) {
+      const cleanedSubmitted = normalizeLeetCodeUsername(leetcodeUsername);
+      const currentLower = user.leetcodeUsername ? user.leetcodeUsername.toLowerCase() : null;
+      if ((cleanedSubmitted || null)?.toLowerCase() !== currentLower) {
+        pendingLcUpdate = true;
+      }
+    }
+
     await user.save();
 
-    const syncResult = await syncUserLeetCodeProgress(user._id, {
-      force: true,
-      bypassCache: true,
-    });
-    const freshUser = (await User.findById(user._id).select('-passwordHash')) || user;
+    let syncResult = null;
+    if (pendingLcUpdate) {
+      const assignRes = await assignLeetCodeUsernameAndSync({
+        targetUserId: user._id,
+        newRawUsername: leetcodeUsername,
+        actorUser: req.user,
+        allowUnlink: true,
+        duplicateErrorMessage: DUPLICATE_LEETCODE_MSG,
+      });
+      if (!assignRes.ok) {
+        return res.status(assignRes.status || 400).json({ error: assignRes.error });
+      }
+      syncResult = assignRes.syncResult;
+    }
 
+    const freshUser = (await User.findById(user._id).select('-passwordHash')) || user;
     res.json({
       user: serializeUser(freshUser),
       syncResult,
     });
   } catch (err) {
+    if (handleDuplicateKeyError(err, res)) return;
+    res.status(500).json({ error: err.message || 'Failed to update profile' });
+  }
+}
+
+router.patch('/profile', requireAuth, handleUpdateProfile);
+router.put('/profile', requireAuth, handleUpdateProfile);
+
+async function handleUpdateLeetCodeUsername(req, res) {
+  try {
+    if (req.user.role !== 'coordinator') {
+      return res.status(403).json({
+        error: 'Only authorized coordinators can change a student LeetCode username.',
+      });
+    }
+
+    const assignRes = await assignLeetCodeUsernameAndSync({
+      targetUserId: req.user._id,
+      newRawUsername: req.body?.leetcodeUsername,
+      actorUser: req.user,
+      allowUnlink: true,
+      duplicateErrorMessage: DUPLICATE_LEETCODE_MSG,
+    });
+
+    if (!assignRes.ok) {
+      return res.status(assignRes.status || 400).json({ error: assignRes.error });
+    }
+
+    const freshUser = (await User.findById(req.user._id).select('-passwordHash')) || assignRes.user;
+
+    res.json({
+      user: serializeUser(freshUser),
+      syncResult: assignRes.syncResult,
+    });
+  } catch (err) {
+    if (handleDuplicateKeyError(err, res)) return;
     res.status(500).json({ error: err.message || 'Failed to update LeetCode username' });
   }
 }

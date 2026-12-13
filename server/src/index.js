@@ -12,6 +12,7 @@ import problemRoutes from './routes/problems.js';
 import syllabusRoutes from './routes/syllabus.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
+import User from './models/User.js';
 import { ensureSeeded } from './seed.js';
 import { startLeetCodeScheduler } from './services/leetcodeScheduler.js';
 
@@ -83,10 +84,40 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
+async function ensureSafeUserIndexes() {
+  try {
+    // Clean up any legacy null values before enforcing sparse unique index on leetcodeUsernameLower
+    await User.updateMany(
+      { $or: [{ leetcodeUsername: null }, { leetcodeUsername: '' }] },
+      { $unset: { leetcodeUsernameLower: '' } }
+    );
+    const linkedUsers = await User.find({
+      leetcodeUsername: { $type: 'string', $ne: '' },
+      $or: [{ leetcodeUsernameLower: { $exists: false } }, { leetcodeUsernameLower: null }],
+    })
+      .select('_id leetcodeUsername')
+      .lean();
+
+    for (const u of linkedUsers) {
+      const lower = String(u.leetcodeUsername).trim().toLowerCase();
+      if (lower) {
+        await User.updateOne({ _id: u._id }, { $set: { leetcodeUsernameLower: lower } }).catch(
+          () => {}
+        );
+      }
+    }
+
+    await User.syncIndexes();
+  } catch (err) {
+    console.warn('[VCC DB] User index sync notice:', err.message);
+  }
+}
+
 async function start() {
   try {
     await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 10000 });
     console.log('Connected to MongoDB Atlas/Database');
+    await ensureSafeUserIndexes();
     const seedRes = await ensureSeeded();
     if (seedRes.seeded) {
       console.log(`Seeded ${seedRes.problems} problems.`);

@@ -51,6 +51,7 @@ export default function LeetCodeSyncCard({
   const hasLinkedUsername = Boolean(user?.leetcodeUsername);
   const isUnavailable = hasLinkedUsername && syncInfo.status === 'unavailable';
   const isConnected = hasLinkedUsername && !isUnavailable;
+  const canEditUsername = user?.role === 'coordinator' && Boolean(onSaveUsername);
 
   async function handleSave(e) {
     e.preventDefault();
@@ -133,24 +134,40 @@ export default function LeetCodeSyncCard({
         </button>
       </div>
 
-      {/* Username Form */}
-      <form onSubmit={handleSave} className="flex flex-col sm:flex-row gap-2.5">
-        <input
-          type="text"
-          value={usernameInput}
-          onChange={(e) => setUsernameInput(e.target.value)}
-          placeholder="Enter your public LeetCode username (e.g. rahul_dsa)"
-          aria-label="LeetCode Username"
-          className="flex-1 px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-        />
-        <button
-          type="submit"
-          disabled={saving || syncing}
-          className="px-4 py-2 rounded-xl border border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/70 disabled:opacity-50 text-xs font-semibold transition cursor-pointer shrink-0"
-        >
-          {saving ? 'Validating...' : hasLinkedUsername ? 'Update Username' : 'Save Username'}
-        </button>
-      </form>
+      {/* Username Form (Coordinator Only) or Read-Only Display (Students) */}
+      {canEditUsername ? (
+        <form onSubmit={handleSave} className="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            value={usernameInput}
+            onChange={(e) => setUsernameInput(e.target.value)}
+            placeholder="Enter your public LeetCode username (e.g. rahul_dsa)"
+            aria-label="LeetCode Username"
+            className="flex-1 px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            type="submit"
+            disabled={saving || syncing}
+            className="px-4 py-2 rounded-xl border border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/70 disabled:opacity-50 text-xs font-semibold transition cursor-pointer shrink-0"
+          >
+            {saving ? 'Validating...' : hasLinkedUsername ? 'Update Username' : 'Save Username'}
+          </button>
+        </form>
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">
+              Registered LeetCode Username:
+            </span>
+            <span className="font-mono font-bold text-slate-900 dark:text-white">
+              {hasLinkedUsername ? `@${user.leetcodeUsername}` : 'Not Connected'}
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Contact your Coordinator to assign or change your LeetCode username.
+          </span>
+        </div>
+      )}
 
       {/* Feedback & Limitation Notices */}
       {saveMessage && (

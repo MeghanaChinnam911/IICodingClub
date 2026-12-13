@@ -3,11 +3,14 @@ import { API_BASE, apiRequest, getStoredToken, setStoredToken } from './utils/ap
 import { normalizeClientStatus } from './utils/problemStatus';
 import AuthView from './components/AuthView';
 import Navbar from './components/Navbar';
+import CoordinatorNavbar from './components/CoordinatorNavbar';
 import ProblemHub from './components/ProblemHub';
 import SyllabusView from './components/SyllabusView';
 import LeaderboardView from './components/LeaderboardView';
 import CoordinatorDashboard from './components/CoordinatorDashboard';
 import CoordinatorLeetCodeModal from './components/CoordinatorLeetCodeModal';
+import ProfileView from './components/ProfileView';
+import Footer from './components/Footer';
 
 function buildLocalSummary(problemList, moduleList) {
   const totalProblems = problemList.length;
@@ -95,6 +98,9 @@ export default function App() {
   const [syncingLc, setSyncingLc] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState(null);
   const [showCoordinatorLcPrompt, setShowCoordinatorLcPrompt] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const requestSeqRef = useRef({});
   const problemsRef = useRef([]);
   const pendingReturnSyncRef = useRef(false);
@@ -140,6 +146,21 @@ export default function App() {
     } finally {
       if (!silent) setLoadingProblems(false);
     }
+  }, []);
+
+  useEffect(() => {
+    function syncNet() {
+      setIsOnline(navigator.onLine);
+    }
+    window.addEventListener('online', syncNet);
+    window.addEventListener('offline', syncNet);
+    apiRequest('/health')
+      .then(() => setIsOnline(true))
+      .catch(() => setIsOnline(navigator.onLine));
+    return () => {
+      window.removeEventListener('online', syncNet);
+      window.removeEventListener('offline', syncNet);
+    };
   }, []);
 
   useEffect(() => {
@@ -347,6 +368,23 @@ export default function App() {
     return res;
   }
 
+  async function handleUpdateProfile(profilePayload) {
+    setSyncFeedback(null);
+    const res = await apiRequest('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(profilePayload),
+    });
+    if (res.user) {
+      setUser(res.user);
+      if (res.user.leetcodeUsername) {
+        sessionStorage.removeItem(`vcc_coord_lc_prompt_dismissed_${res.user.id}`);
+        setShowCoordinatorLcPrompt(false);
+      }
+    }
+    await fetchProblems({ silent: true, noSync: true });
+    return res;
+  }
+
   async function handleSyncNow() {
     setSyncingLc(true);
     setSyncFeedback(null);
@@ -456,20 +494,33 @@ export default function App() {
         onAuthSuccess={handleAuthSuccess}
         darkMode={darkMode}
         toggleDarkMode={toggleDarkMode}
+        isOnline={isOnline}
       />
     );
   }
 
   return (
     <div className="min-h-screen vcc-main-bg bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-      <Navbar
-        user={user}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        darkMode={darkMode}
-        toggleDarkMode={toggleDarkMode}
-        onLogout={handleLogout}
-      />
+      {user.role === 'coordinator' ? (
+        <CoordinatorNavbar
+          user={user}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          darkMode={darkMode}
+          toggleDarkMode={toggleDarkMode}
+          onLogout={handleLogout}
+        />
+      ) : (
+        <Navbar
+          user={user}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          darkMode={darkMode}
+          toggleDarkMode={toggleDarkMode}
+          onLogout={handleLogout}
+          isOnline={isOnline}
+        />
+      )}
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {user.role === 'coordinator' && !user.leetcodeUsername && showCoordinatorLcPrompt && (
@@ -508,19 +559,25 @@ export default function App() {
 
         {activeTab === 'leaderboard' && <LeaderboardView user={user} />}
 
-        {activeTab === 'admin' && user.role === 'coordinator' && (
-          <CoordinatorDashboard
+        {activeTab === 'admin' && user.role === 'coordinator' && <CoordinatorDashboard />}
+
+        {activeTab === 'profile' && (
+          <ProfileView
             user={user}
-            problems={problems}
             summary={summary}
             syncingLc={syncingLc}
-            syncFeedback={syncFeedback}
-            onSaveLeetCodeUsername={handleSaveLeetCodeUsername}
+            onUpdateProfile={handleUpdateProfile}
             onSyncNow={handleSyncNow}
-            onOpenProblem={handleOpenProblem}
           />
         )}
       </main>
+
+      <Footer
+        darkMode={darkMode}
+        isAuthenticated={true}
+        user={user}
+        onNavigate={setActiveTab}
+      />
     </div>
   );
 }

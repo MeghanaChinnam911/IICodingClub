@@ -8,6 +8,109 @@ import {
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_-]{1,30}$/;
 
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function applyLeetCodeDataToProgress(problems, baseProgress, lcData) {
+  const problemBySlug = new Map(problems.map((p) => [p.slug.toLowerCase(), p]));
+  const existingMap = new Map();
+
+  for (const item of baseProgress || []) {
+    const norm = normalizeProgressStatus(item.status);
+    if (!norm) continue;
+    const prev = existingMap.get(item.lcNumber);
+    if (prev && prev.status === 'solved' && norm !== 'solved') continue;
+    existingMap.set(item.lcNumber, {
+      lcNumber: item.lcNumber,
+      status: norm,
+      submissionId: item.submissionId || null,
+      source: item.source || null,
+      updatedAt: item.updatedAt || new Date(),
+    });
+  }
+
+  const newlySolved = [];
+  const newlyReviewed = [];
+  let matchedSubmissions = 0;
+
+  // 1. Check Accepted submissions matching predefined curriculum problems
+  for (const sub of lcData.recentAcSubmissionList) {
+    const slug = String(sub?.titleSlug || '').trim().toLowerCase();
+    const prob = problemBySlug.get(slug);
+    if (!prob) continue;
+
+    matchedSubmissions += 1;
+    const isAccepted =
+      !sub.statusDisplay || String(sub.statusDisplay).trim().toLowerCase() === 'accepted';
+    if (!isAccepted) continue;
+
+    const prev = existingMap.get(prob.lcNumber);
+    const subId = sub.id ? String(sub.id) : null;
+    if (!prev || prev.status !== 'solved') {
+      newlySolved.push(prob.lcNumber);
+    }
+
+    existingMap.set(prob.lcNumber, {
+      lcNumber: prob.lcNumber,
+      status: 'solved',
+      submissionId: prev?.submissionId || subId,
+      source: prev?.source === 'extension' ? 'extension' : 'public_sync',
+      updatedAt: new Date(),
+    });
+  }
+
+  // 2. Check non-Accepted recent submissions matching predefined curriculum problems
+  for (const sub of lcData.recentSubmissionList) {
+    const slug = String(sub?.titleSlug || '').trim().toLowerCase();
+    const prob = problemBySlug.get(slug);
+    if (!prob) continue;
+
+    matchedSubmissions += 1;
+    const display = String(sub?.statusDisplay || '').trim().toLowerCase();
+    if (display === 'accepted') {
+      const prev = existingMap.get(prob.lcNumber);
+      if (!prev || prev.status !== 'solved') {
+        newlySolved.push(prob.lcNumber);
+      }
+      existingMap.set(prob.lcNumber, {
+        lcNumber: prob.lcNumber,
+        status: 'solved',
+        submissionId: prev?.submissionId || (sub.id ? String(sub.id) : null),
+        source: prev?.source === 'extension' ? 'extension' : 'public_sync',
+        updatedAt: new Date(),
+      });
+      continue;
+    }
+
+    const prev = existingMap.get(prob.lcNumber);
+    if (prev?.status === 'solved') continue;
+
+    if (!prev) {
+      newlyReviewed.push(prob.lcNumber);
+      existingMap.set(prob.lcNumber, {
+        lcNumber: prob.lcNumber,
+        status: 'review',
+        submissionId: sub.id ? String(sub.id) : null,
+        source: 'public_sync',
+        updatedAt: new Date(),
+      });
+    }
+  }
+
+  const nextProgress = Array.from(existingMap.values()).sort((a, b) => a.lcNumber - b.lcNumber);
+  const partialHistory =
+    lcData.recentAcSubmissionList.length >= 20 || lcData.recentSubmissionList.length >= 20;
+
+  return {
+    progress: nextProgress,
+    newlySolved,
+    newlyReviewed,
+    matchedSubmissions,
+    partialHistory,
+  };
+}
+
 const PUBLIC_PROFILE_QUERY = `
   query getPublicProfile($username: String!, $limit: Int!) {
     matchedUser(username: $username) {
@@ -241,6 +344,7 @@ export async function syncUserLeetCodeProgress(
         partialHistory: false,
       };
       await user.save();
+  lastUserSyncRequestAt.set(String(user._id), Date.now());
     }
     return {
       ok: false,
@@ -301,6 +405,7 @@ export async function syncUserLeetCodeProgress(
       partialHistory: Boolean(user.leetcodeSync?.partialHistory),
     };
     await user.save();
+  lastUserSyncRequestAt.set(String(user._id), Date.now());
 
     console.warn('[VCC Sync] LeetCode sync unavailable:', {
       userId: uid,
@@ -322,97 +427,15 @@ export async function syncUserLeetCodeProgress(
     };
   }
 
-  const problemBySlug = new Map(problems.map((p) => [p.slug.toLowerCase(), p]));
-  const existingMap = new Map();
-  for (const item of user.progress || []) {
-    const norm = normalizeProgressStatus(item.status);
-    if (!norm) continue;
-    const prev = existingMap.get(item.lcNumber);
-    if (prev && prev.status === 'solved' && norm !== 'solved') continue;
-    existingMap.set(item.lcNumber, {
-      lcNumber: item.lcNumber,
-      status: norm,
-      submissionId: item.submissionId || null,
-      source: item.source || null,
-      updatedAt: item.updatedAt || new Date(),
-    });
-  }
+  const {
+    progress: nextProgress,
+    newlySolved,
+    newlyReviewed,
+    matchedSubmissions,
+    partialHistory,
+  } = applyLeetCodeDataToProgress(problems, user.progress, lcData);
 
-  const newlySolved = [];
-  const newlyReviewed = [];
-  let matchedSubmissions = 0;
-
-  // 1. Check Accepted submissions matching predefined curriculum problems
-  for (const sub of lcData.recentAcSubmissionList) {
-    const slug = String(sub?.titleSlug || '').trim().toLowerCase();
-    const prob = problemBySlug.get(slug);
-    if (!prob) continue; // Ignore unrelated LeetCode problems
-
-    matchedSubmissions += 1;
-    const isAccepted =
-      !sub.statusDisplay || String(sub.statusDisplay).trim().toLowerCase() === 'accepted';
-    if (!isAccepted) continue;
-
-    const prev = existingMap.get(prob.lcNumber);
-    const subId = sub.id ? String(sub.id) : null;
-    if (!prev || prev.status !== 'solved') {
-      newlySolved.push(prob.lcNumber);
-    }
-
-    existingMap.set(prob.lcNumber, {
-      lcNumber: prob.lcNumber,
-      status: 'solved',
-      submissionId: prev?.submissionId || subId,
-      source: prev?.source === 'extension' ? 'extension' : 'public_sync',
-      updatedAt: new Date(),
-    });
-  }
-
-  // 2. Check non-Accepted recent submissions matching predefined curriculum problems
-  for (const sub of lcData.recentSubmissionList) {
-    const slug = String(sub?.titleSlug || '').trim().toLowerCase();
-    const prob = problemBySlug.get(slug);
-    if (!prob) continue; // Ignore unrelated LeetCode problems
-
-    matchedSubmissions += 1;
-    const display = String(sub?.statusDisplay || '').trim().toLowerCase();
-    if (display === 'accepted') {
-      // Defensive: also accept if present in recentSubmissionList as Accepted
-      const prev = existingMap.get(prob.lcNumber);
-      if (!prev || prev.status !== 'solved') {
-        newlySolved.push(prob.lcNumber);
-      }
-      existingMap.set(prob.lcNumber, {
-        lcNumber: prob.lcNumber,
-        status: 'solved',
-        submissionId: prev?.submissionId || (sub.id ? String(sub.id) : null),
-        source: prev?.source === 'extension' ? 'extension' : 'public_sync',
-        updatedAt: new Date(),
-      });
-      continue;
-    }
-
-    const prev = existingMap.get(prob.lcNumber);
-    // NEVER downgrade an already verified 'solved' problem
-    if (prev?.status === 'solved') continue;
-
-    if (!prev) {
-      newlyReviewed.push(prob.lcNumber);
-      existingMap.set(prob.lcNumber, {
-        lcNumber: prob.lcNumber,
-        status: 'review',
-        submissionId: sub.id ? String(sub.id) : null,
-        source: 'public_sync',
-        updatedAt: new Date(),
-      });
-    }
-  }
-
-  // Deduplicate and preserve clean sorted progress array
-  user.progress = Array.from(existingMap.values()).sort((a, b) => a.lcNumber - b.lcNumber);
-
-  const partialHistory =
-    lcData.recentAcSubmissionList.length >= 20 || lcData.recentSubmissionList.length >= 20;
+  user.progress = nextProgress;
 
   user.leetcodeSync = {
     status: 'ok',
@@ -423,6 +446,7 @@ export async function syncUserLeetCodeProgress(
   };
 
   await user.save();
+  lastUserSyncRequestAt.set(String(user._id), Date.now());
 
   const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
   console.info('[VCC Sync] Public LeetCode sync completed:', {
@@ -442,6 +466,211 @@ export async function syncUserLeetCodeProgress(
     summary,
     newlySolved,
     newlyReviewed,
+  };
+}
+
+export async function assignLeetCodeUsernameAndSync({
+  targetUserId,
+  newRawUsername,
+  actorUser = null,
+  allowUnlink = false,
+  duplicateErrorMessage = 'This LeetCode username is already associated with another member. Please enter a different username.',
+}) {
+  const user = await User.findById(targetUserId);
+  if (!user) {
+    return { ok: false, status: 404, error: 'Member account not found.' };
+  }
+
+  const cleaned = normalizeLeetCodeUsername(newRawUsername);
+  const previousUsername = user.leetcodeUsername || null;
+
+  if (!cleaned) {
+    if (!allowUnlink) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Please enter a valid LeetCode username.',
+      };
+    }
+
+    invalidateUserSyncState(user._id, previousUsername);
+
+    if (previousUsername || (user.progress && user.progress.length > 0)) {
+      user.leetcodeUsernameHistory = user.leetcodeUsernameHistory || [];
+      user.leetcodeUsernameHistory.push({
+        previousUsername,
+        newUsername: null,
+        changedBy: actorUser?._id || user._id,
+        changedByRole: actorUser?.role || user.role,
+        changedAt: new Date(),
+        previousSolvedCount: (user.progress || []).filter((p) => p.status === 'solved').length,
+        archivedProgress: (user.progress || []).map((p) => ({ ...p })),
+      });
+    }
+
+    user.leetcodeUsername = null;
+    user.leetcodeUsernameLower = undefined;
+    user.progress = [];
+    user.leetcodeSync = {
+      status: 'unlinked',
+      lastSyncedAt: null,
+      lastError: null,
+      lastCheckedCount: 0,
+      partialHistory: false,
+    };
+
+    await user.save();
+  lastUserSyncRequestAt.set(String(user._id), Date.now());
+    const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
+    return {
+      ok: true,
+      status: 200,
+      user,
+      previousUsername,
+      usernameChanged: Boolean(previousUsername),
+      syncResult: {
+        ok: true,
+        syncStatus: 'unlinked',
+        summary: computeProgressSummary(problems, user.progress, user.leetcodeSync),
+        newlySolved: [],
+        newlyReviewed: [],
+      },
+    };
+  }
+
+  if (!isValidLeetCodeUsernameFormat(cleaned)) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'LeetCode username must be 1–30 characters (letters, numbers, _ or -).',
+    };
+  }
+
+  const existingOwner = await User.findOne({
+    _id: { $ne: user._id },
+    leetcodeUsername: new RegExp(`^${escapeRegex(cleaned)}$`, 'i'),
+  })
+    .select('_id')
+    .lean();
+
+  if (existingOwner) {
+    return {
+      ok: false,
+      status: 409,
+      error: duplicateErrorMessage,
+    };
+  }
+
+  // Always fetch fresh live LeetCode profile & submissions before mutating account progress
+  invalidateUserSyncState(user._id, previousUsername);
+  invalidateUserSyncState(user._id, cleaned);
+
+  const lcData = await fetchPublicLeetCodeData(cleaned, { limit: 20, bypassCache: true });
+  if (!lcData.ok) {
+    const status = lcData.reason === 'UNAVAILABLE' ? 503 : 400;
+    return {
+      ok: false,
+      status,
+      reason: lcData.reason,
+      error:
+        lcData.reason === 'UNAVAILABLE'
+          ? `${lcData.error} Existing username and verified progress were preserved.`
+          : lcData.error,
+    };
+  }
+
+  const canonical = lcData.username || cleaned;
+
+  // Check canonical uniqueness too in case casing/redirect canonicalized differently
+  const canonicalOwner = await User.findOne({
+    _id: { $ne: user._id },
+    leetcodeUsername: new RegExp(`^${escapeRegex(canonical)}$`, 'i'),
+  })
+    .select('_id')
+    .lean();
+
+  if (canonicalOwner) {
+    return {
+      ok: false,
+      status: 409,
+      error: duplicateErrorMessage,
+    };
+  }
+
+  const isUsernameChanged =
+    (previousUsername || '').toLowerCase() !== canonical.toLowerCase();
+
+  if (isUsernameChanged && (previousUsername || (user.progress && user.progress.length > 0))) {
+    user.leetcodeUsernameHistory = user.leetcodeUsernameHistory || [];
+    user.leetcodeUsernameHistory.push({
+      previousUsername,
+      newUsername: canonical,
+      changedBy: actorUser?._id || user._id,
+      changedByRole: actorUser?.role || user.role,
+      changedAt: new Date(),
+      previousSolvedCount: (user.progress || []).filter((p) => p.status === 'solved').length,
+      archivedProgress: (user.progress || []).map((p) => ({
+        lcNumber: p.lcNumber,
+        status: p.status,
+        submissionId: p.submissionId || null,
+        source: p.source || null,
+        updatedAt: p.updatedAt || new Date(),
+      })),
+    });
+  }
+
+  const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
+  // Never carry forward solved-problem records from a previous LeetCode username
+  const baseProgress = isUsernameChanged ? [] : user.progress;
+
+  const {
+    progress: nextProgress,
+    newlySolved,
+    newlyReviewed,
+    matchedSubmissions,
+    partialHistory,
+  } = applyLeetCodeDataToProgress(problems, baseProgress, lcData);
+
+  user.leetcodeUsername = canonical;
+  user.leetcodeUsernameLower = canonical.toLowerCase();
+  user.progress = nextProgress;
+  user.leetcodeSync = {
+    status: 'ok',
+    lastSyncedAt: new Date(),
+    lastError: null,
+    lastCheckedCount: matchedSubmissions,
+    partialHistory,
+  };
+
+  await user.save();
+  lastUserSyncRequestAt.set(String(user._id), Date.now());
+
+  const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
+  console.info('[VCC Sync] LeetCode username assigned & synced:', {
+    userId: String(user._id),
+    role: user.role,
+    previousUsername,
+    newUsername: canonical,
+    changedByRole: actorUser?.role || user.role,
+    resetPreviousProgress: isUsernameChanged,
+    solvedCount: summary.solvedCount,
+    partialHistory,
+  });
+
+  return {
+    ok: true,
+    status: 200,
+    user,
+    previousUsername,
+    usernameChanged: isUsernameChanged,
+    syncResult: {
+      ok: true,
+      syncStatus: 'ok',
+      leetcodeSync: user.leetcodeSync,
+      summary,
+      newlySolved,
+      newlyReviewed,
+    },
   };
 }
 

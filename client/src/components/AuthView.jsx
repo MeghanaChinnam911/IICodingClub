@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Code2,
   BookOpen,
   Compass,
   Trophy,
@@ -11,10 +10,12 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { apiRequest } from '../utils/api';
+import ClubLogo from './ClubLogo';
+import Footer from './Footer';
 
 const ALL_SECTIONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
-export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
+export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOnline = true }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [regNo, setRegNo] = useState('');
   const [name, setName] = useState('');
@@ -58,18 +59,32 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Top Bar */}
-      <header className="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur">
+      <header className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <Code2 className="w-5 h-5" />
-            </div>
+            <ClubLogo darkMode={darkMode} className="h-11 sm:h-12 w-auto" />
             <div>
-              <h1 className="font-bold text-base sm:text-lg leading-tight">
-                Vignan Coding Club
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Official DSA Learning & Practice Portal
+              <div className="flex items-center gap-2">
+                <h1 className="vcc-heading-main font-extrabold text-sm sm:text-base tracking-wide leading-tight uppercase">
+                  VIGNAN CODING CLUB
+                </h1>
+                <span
+                  className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
+                    isOnline
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                      : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
+                    }`}
+                  />
+                  {isOnline ? 'ONLINE' : 'OFFLINE'}
+                </span>
+              </div>
+              <p className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-indigo-600 dark:text-indigo-400 uppercase">
+                LEARN • CODE • GROW
               </p>
             </div>
           </div>
@@ -83,7 +98,7 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 lg:py-14 grid lg:grid-cols-12 gap-10 items-center">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 lg:py-8 grid lg:grid-cols-12 gap-8 items-center">
         {/* Left Official Program Overview */}
         <div className="lg:col-span-7 space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
@@ -312,6 +327,15 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
           </form>
         </div>
       </main>
+
+      <Footer
+        darkMode={darkMode}
+        isAuthenticated={false}
+        onSelectSignIn={() => {
+          setMode('login');
+          setError('');
+        }}
+      />
     </div>
   );
 }

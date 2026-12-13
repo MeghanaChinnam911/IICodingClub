@@ -91,8 +91,11 @@ export default function App() {
   const [modules, setModules] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loadingProblems, setLoadingProblems] = useState(false);
+  const [syncingLc, setSyncingLc] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState(null);
   const requestSeqRef = useRef({});
   const problemsRef = useRef([]);
+  const pendingReturnSyncRef = useRef(false);
   problemsRef.current = problems;
 
   function toggleDarkMode() {
@@ -104,13 +107,32 @@ export default function App() {
     });
   }
 
-  const fetchProblems = useCallback(async ({ silent = false } = {}) => {
+  const fetchProblems = useCallback(async ({ silent = false, noSync = false, forceReturnSync = false } = {}) => {
     if (!silent) setLoadingProblems(true);
     try {
-      const data = await apiRequest('/problems');
+      const path = noSync
+        ? '/problems?nosync=1'
+        : forceReturnSync
+        ? '/problems?sync=1'
+        : '/problems';
+      const data = await apiRequest(path);
       setProblems(data.problems || []);
       setModules(data.modules || []);
       setSummary(data.summary || null);
+      if (data.leetcodeSync !== undefined || data.leetcodeUsername !== undefined) {
+        setUser((prev) =>
+          prev
+            ? {
+                ...prev,
+                leetcodeUsername:
+                  data.leetcodeUsername !== undefined
+                    ? data.leetcodeUsername
+                    : prev.leetcodeUsername,
+                leetcodeSync: data.leetcodeSync || prev.leetcodeSync,
+              }
+            : prev
+        );
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -138,10 +160,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (user) {
+    if (user?.id) {
       fetchProblems();
     }
-  }, [user, fetchProblems]);
+  }, [user?.id, fetchProblems]);
 
   // Sync auth context with optional verification browser extension & receive live verified solves
   const publishPortalAuth = useCallback((authUser) => {
@@ -232,20 +254,35 @@ export default function App() {
       }
     }
 
+    function triggerReturnSync() {
+      const shouldForce = pendingReturnSyncRef.current;
+      pendingReturnSyncRef.current = false;
+      fetchProblems({ silent: true, forceReturnSync: shouldForce });
+    }
+
     function handleVisibilityReturn() {
       if (document.visibilityState === 'visible') {
-        fetchProblems({ silent: true });
+        triggerReturnSync();
       }
     }
 
     function handleWindowFocus() {
-      fetchProblems({ silent: true });
+      triggerReturnSync();
     }
+
+    const autoPollTimer = user.leetcodeUsername
+      ? setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            fetchProblems({ silent: true });
+          }
+        }, 25000)
+      : null;
 
     window.addEventListener('message', handleExtensionMessage);
     window.addEventListener('focus', handleWindowFocus);
     document.addEventListener('visibilitychange', handleVisibilityReturn);
     return () => {
+      if (autoPollTimer) clearInterval(autoPollTimer);
       window.removeEventListener('message', handleExtensionMessage);
       window.removeEventListener('focus', handleWindowFocus);
       document.removeEventListener('visibilitychange', handleVisibilityReturn);
@@ -255,6 +292,7 @@ export default function App() {
   function handleAuthSuccess(token, userObj) {
     setStoredToken(token);
     setUser(userObj);
+    setSyncFeedback(null);
     setActiveTab(userObj.role === 'coordinator' ? 'admin' : 'problems');
   }
 
@@ -263,25 +301,88 @@ export default function App() {
     setUser(null);
     setProblems([]);
     setSummary(null);
+    setSyncFeedback(null);
     setActiveTab('problems');
     publishPortalAuth(null);
   }
 
+  async function handleSaveLeetCodeUsername(username) {
+    setSyncFeedback(null);
+    const res = await apiRequest('/auth/leetcode', {
+      method: 'PATCH',
+      body: JSON.stringify({ leetcodeUsername: username }),
+    });
+    if (res.user) {
+      setUser(res.user);
+    }
+    await fetchProblems({ silent: true, noSync: true });
+    return res;
+  }
+
+  async function handleSyncNow() {
+    setSyncingLc(true);
+    setSyncFeedback(null);
+    try {
+      const res = await apiRequest('/problems/sync', { method: 'POST' });
+      if (res.problems) {
+        problemsRef.current = res.problems;
+        setProblems(res.problems);
+      }
+      if (res.summary) setSummary(res.summary);
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              leetcodeUsername:
+                res.leetcodeUsername !== undefined
+                  ? res.leetcodeUsername
+                  : prev.leetcodeUsername,
+              leetcodeSync: res.leetcodeSync || prev.leetcodeSync,
+            }
+          : prev
+      );
+      if (!res.ok) {
+        setSyncFeedback({
+          ok: false,
+          text: res.error || 'LeetCode sync is currently unavailable.',
+        });
+      } else if (res.rateLimited) {
+        setSyncFeedback({ ok: false, text: res.error });
+      } else {
+        const parts = [];
+        if (res.newlySolved?.length) parts.push(`${res.newlySolved.length} newly solved`);
+        if (res.newlyReviewed?.length) parts.push(`${res.newlyReviewed.length} need review`);
+        setSyncFeedback({
+          ok: true,
+          text: parts.length
+            ? `Sync complete: ${parts.join(', ')}.`
+            : 'Sync complete: all visible curriculum statuses are up to date.',
+        });
+      }
+    } catch (err) {
+      setSyncFeedback({ ok: false, text: err.message || 'Synchronization failed.' });
+    } finally {
+      setSyncingLc(false);
+    }
+  }
+
   async function handleOpenProblem(problem) {
     if (!problem) return;
+    pendingReturnSyncRef.current = true;
     // Always open LeetCode immediately even if the progress API request fails
     window.open(problem.url, '_blank', 'noopener,noreferrer');
 
     const currentStatus = normalizeClientStatus(problem.userStatus);
-    // Never downgrade Solved or redundantly rewrite Needs Review
-    if (currentStatus !== null) return;
+    // Never downgrade Solved or redundantly rewrite Need Review
+    if (currentStatus === 'solved' || currentStatus === 'review') return;
 
     const lcNumber = problem.lcNumber;
     const reqId = (requestSeqRef.current[lcNumber] || 0) + 1;
     requestSeqRef.current[lcNumber] = reqId;
 
     const target = problemsRef.current.find((p) => p.lcNumber === lcNumber);
-    if (!target || normalizeClientStatus(target.userStatus) === null) {
+    const targetStatus = target ? normalizeClientStatus(target.userStatus) : null;
+    if (targetStatus !== 'solved' && targetStatus !== 'review') {
       const updated = problemsRef.current.map((p) =>
         p.lcNumber === lcNumber ? { ...p, userStatus: 'review' } : p
       );
@@ -350,9 +451,14 @@ export default function App() {
             </div>
           ) : (
             <ProblemHub
+              user={user}
               problems={problems}
               modules={modules}
               summary={summary}
+              syncingLc={syncingLc}
+              syncFeedback={syncFeedback}
+              onSaveLeetCodeUsername={handleSaveLeetCodeUsername}
+              onSyncNow={handleSyncNow}
               onOpenProblem={handleOpenProblem}
             />
           )
@@ -367,7 +473,18 @@ export default function App() {
 
         {activeTab === 'leaderboard' && <LeaderboardView user={user} />}
 
-        {activeTab === 'admin' && user.role === 'coordinator' && <CoordinatorDashboard />}
+        {activeTab === 'admin' && user.role === 'coordinator' && (
+          <CoordinatorDashboard
+            user={user}
+            problems={problems}
+            summary={summary}
+            syncingLc={syncingLc}
+            syncFeedback={syncFeedback}
+            onSaveLeetCodeUsername={handleSaveLeetCodeUsername}
+            onSyncNow={handleSyncNow}
+            onOpenProblem={handleOpenProblem}
+          />
+        )}
       </main>
     </div>
   );

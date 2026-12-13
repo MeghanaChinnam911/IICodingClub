@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  AlertTriangle,
   Filter,
   RotateCcw,
 } from 'lucide-react';
 import ProgressOverview from './ProgressOverview';
+import LeetCodeSyncCard from './LeetCodeSyncCard';
 import {
   getStatusMeta,
   normalizeClientStatus,
@@ -24,26 +26,42 @@ const DIFFICULTY_STYLES = {
 const STATUS_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'not_started', label: 'Not Started' },
-  { id: 'review', label: 'Needs Review' },
+  { id: 'review', label: 'Need Review' },
   { id: 'solved', label: 'Solved' },
+  { id: 'sync_unavailable', label: 'Sync Unavailable' },
 ];
 
 function StatusIcon({ statusKey }) {
   if (statusKey === 'solved') return <CheckCircle2 className="w-3.5 h-3.5" />;
   if (statusKey === 'review') return <Clock className="w-3.5 h-3.5" />;
+  if (statusKey === 'sync_unavailable') return <AlertTriangle className="w-3.5 h-3.5" />;
   return <Circle className="w-3.5 h-3.5" />;
 }
 
 export default function ProblemHub({
+  user,
   problems,
   modules,
   summary,
+  syncingLc,
+  syncFeedback,
+  onSaveLeetCodeUsername,
+  onSyncNow,
   onOpenProblem,
 }) {
   const [search, setSearch] = useState('');
   const [selectedModule, setSelectedModule] = useState('all');
   const [difficulty, setDifficulty] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  const hasSyncUnavailable = useMemo(
+    () => problems.some((p) => normalizeClientStatus(p.userStatus) === 'sync_unavailable'),
+    [problems]
+  );
+
+  const visibleStatusFilters = hasSyncUnavailable
+    ? STATUS_FILTERS
+    : STATUS_FILTERS.filter((f) => f.id !== 'sync_unavailable');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -53,6 +71,7 @@ export default function ProblemHub({
       if (difficulty !== 'all' && p.difficulty !== difficulty) return false;
       if (statusFilter === 'solved' && normStatus !== 'solved') return false;
       if (statusFilter === 'review' && normStatus !== 'review') return false;
+      if (statusFilter === 'sync_unavailable' && normStatus !== 'sync_unavailable') return false;
       if (statusFilter === 'not_started' && normStatus !== null) return false;
       if (q) {
         const hay = `${p.lcNumber} lc ${p.lcNumber} ${p.title} ${p.moduleName} ${p.primaryAlgorithm}`.toLowerCase();
@@ -76,6 +95,15 @@ export default function ProblemHub({
 
   return (
     <div className="space-y-6">
+      <LeetCodeSyncCard
+        user={user}
+        summary={summary}
+        syncing={syncingLc}
+        syncFeedback={syncFeedback}
+        onSaveUsername={onSaveLeetCodeUsername}
+        onSyncNow={onSyncNow}
+      />
+
       <ProgressOverview
         summary={summary}
         selectedModule={selectedModule}
@@ -135,8 +163,9 @@ export default function ProblemHub({
             >
               <option value="all">All Statuses</option>
               <option value="not_started">Not Started</option>
-              <option value="review">Needs Review</option>
+              <option value="review">Need Review</option>
               <option value="solved">Solved</option>
+              {hasSyncUnavailable && <option value="sync_unavailable">Sync Unavailable</option>}
             </select>
           </div>
         </div>
@@ -144,7 +173,7 @@ export default function ProblemHub({
         {/* Quick Status Filter Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            {STATUS_FILTERS.map((sf) => {
+            {visibleStatusFilters.map((sf) => {
               const active = statusFilter === sf.id;
               return (
                 <button
@@ -182,7 +211,7 @@ export default function ProblemHub({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span className="vcc-text-secondary flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5" />
-            Showing <strong className="vcc-text-primary text-slate-800 dark:text-slate-200">{filtered.length}</strong> of {problems.length} curriculum problems • Click any problem to open on LeetCode (status updates automatically)
+            Showing <strong className="vcc-text-primary text-slate-800 dark:text-slate-200">{filtered.length}</strong> of {problems.length} curriculum problems • Click any problem to open on LeetCode
           </span>
         </div>
 
@@ -194,7 +223,7 @@ export default function ProblemHub({
             <div className="flex flex-wrap items-center gap-3 font-medium">
               <span>{activeModuleStats.total} Total</span>
               <span className="text-emerald-700 dark:text-emerald-400">{activeModuleStats.solved} Solved</span>
-              <span className="text-orange-700 dark:text-orange-400">{activeModuleStats.review} Needs Review</span>
+              <span className="text-orange-700 dark:text-orange-400">{activeModuleStats.review} Need Review</span>
               <span className="text-slate-600 dark:text-slate-400">{activeModuleStats.notStarted} Not Started</span>
               <span className="font-bold text-indigo-700 dark:text-indigo-300">
                 Completion: {activeModuleStats.percentage}%
@@ -215,6 +244,7 @@ export default function ProblemHub({
             const statusMeta = getStatusMeta(prob.userStatus);
             const isSolved = statusMeta.key === 'solved';
             const isReview = statusMeta.key === 'review';
+            const isUnavailable = statusMeta.key === 'sync_unavailable';
 
             return (
               <div
@@ -284,7 +314,9 @@ export default function ProblemHub({
                     {isSolved
                       ? 'Verified Accepted on LeetCode'
                       : isReview
-                      ? 'Opened — awaiting Accepted submission'
+                      ? 'Attempted — awaiting Accepted submission'
+                      : isUnavailable
+                      ? 'Status unverified while sync is unavailable'
                       : 'Click to open on LeetCode'}
                   </span>
 

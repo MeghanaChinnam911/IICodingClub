@@ -40,7 +40,7 @@ export default function ProgressOverview({ summary, selectedModule, onSelectModu
             <Clock className="w-4 h-4 text-orange-600 dark:text-orange-400" />
             <div>
               <div className="font-bold text-orange-800 dark:text-orange-300">{summary.reviewCount}</div>
-              <div className="text-[10px] text-orange-700 dark:text-orange-400">Needs Review</div>
+              <div className="text-[10px] text-orange-700 dark:text-orange-400">Need Review</div>
             </div>
           </div>
           <div className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center gap-2">

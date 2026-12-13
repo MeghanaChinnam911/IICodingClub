@@ -13,6 +13,7 @@ import {
   ChevronUp,
   PlayCircle,
   Gauge,
+  AlertTriangle,
 } from 'lucide-react';
 import { apiRequest } from '../utils/api';
 import VisualWalkthrough from './VisualWalkthrough';
@@ -31,13 +32,14 @@ const DIFFICULTY_STYLES = {
 const STATUS_FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
   { id: 'not_started', label: 'Not Started' },
-  { id: 'review', label: 'Needs Review' },
+  { id: 'review', label: 'Need Review' },
   { id: 'solved', label: 'Solved' },
 ];
 
 function StatusIcon({ statusKey }) {
   if (statusKey === 'solved') return <CheckCircle2 className="w-3.5 h-3.5" />;
   if (statusKey === 'review') return <Clock className="w-3.5 h-3.5" />;
+  if (statusKey === 'sync_unavailable') return <AlertTriangle className="w-3.5 h-3.5" />;
   return <Circle className="w-3.5 h-3.5" />;
 }
 
@@ -318,7 +320,7 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
                         </span>
                         <span className="text-slate-400">|</span>
                         <span className="font-semibold text-orange-700 dark:text-orange-400">
-                          {stats.review} Needs Review
+                          {stats.review} Need Review
                         </span>
                         <span className="text-slate-400">|</span>
                         <span className="vcc-text-secondary text-slate-600 dark:text-slate-400">

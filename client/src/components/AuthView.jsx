@@ -20,6 +20,7 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [section, setSection] = useState(1);
+  const [leetcodeUsername, setLeetcodeUsername] = useState('');
   const [password, setPassword] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,6 +40,7 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
               name,
               email,
               section: Number(section),
+              leetcodeUsername: leetcodeUsername.trim() || undefined,
               password,
             };
       const data = await apiRequest(endpoint, {
@@ -258,6 +260,24 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
                     placeholder="vu.251fa04001@gmail.com"
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    LeetCode Username <span className="font-normal text-slate-400">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={leetcodeUsername}
+                    onChange={(e) => setLeetcodeUsername(e.target.value)}
+                    pattern="[A-Za-z0-9_-]{1,30}"
+                    title="Public LeetCode username (letters, numbers, _ or -)"
+                    placeholder="e.g. rahul_dsa"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    Used for automatic extension-free progress sync (no LeetCode password needed).
+                  </p>
                 </div>
               </>
             )}

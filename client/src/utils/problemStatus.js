@@ -11,7 +11,7 @@ export const STATUS_CONFIG = {
     key: 'review',
     value: 'review',
     apiValue: 'review',
-    label: 'Needs Review',
+    label: 'Need Review',
     badgeClass:
       'bg-orange-100 text-orange-800 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
   },
@@ -23,13 +23,32 @@ export const STATUS_CONFIG = {
     badgeClass:
       'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
   },
+  sync_unavailable: {
+    key: 'sync_unavailable',
+    value: 'sync_unavailable',
+    apiValue: 'sync_unavailable',
+    label: 'Sync Unavailable',
+    badgeClass:
+      'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+  },
 };
 
 export function normalizeClientStatus(status) {
   if (!status) return null;
   const s = String(status).trim().toLowerCase();
   if (s === 'solved') return 'solved';
-  if (s === 'review' || s === 'needs_review' || s === 'needs review') return 'review';
+  if (
+    s === 'review' ||
+    s === 'need_review' ||
+    s === 'need review' ||
+    s === 'needs_review' ||
+    s === 'needs review'
+  ) {
+    return 'review';
+  }
+  if (s === 'sync_unavailable' || s === 'sync unavailable') {
+    return 'sync_unavailable';
+  }
   return null;
 }
 
@@ -37,6 +56,7 @@ export function getStatusMeta(userStatus) {
   const norm = normalizeClientStatus(userStatus);
   if (norm === 'solved') return STATUS_CONFIG.solved;
   if (norm === 'review') return STATUS_CONFIG.review;
+  if (norm === 'sync_unavailable') return STATUS_CONFIG.sync_unavailable;
   return STATUS_CONFIG.not_started;
 }
 

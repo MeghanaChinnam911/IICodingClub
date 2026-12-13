@@ -3,104 +3,108 @@ import Problem from '../models/Problem.js';
 import User from '../models/User.js';
 import { MODULES } from '../data/problems.js';
 import { requireAuth } from '../middleware/auth.js';
+import {
+  normalizeProgressStatus,
+  buildProgressStatusMap,
+  computeProgressSummary,
+  enrichProblemsForUser,
+} from '../utils/progressSummary.js';
+import {
+  invalidateUserSyncState,
+  maybeOpportunisticSync,
+  syncUserLeetCodeProgress,
+} from '../services/leetcodeService.js';
+
+export { normalizeProgressStatus, buildProgressStatusMap, computeProgressSummary };
 
 const router = express.Router();
 
-export function normalizeProgressStatus(raw) {
-  if (raw === null || raw === undefined || raw === '') return null;
-  const val = String(raw).trim().toLowerCase();
-  if (val === 'solved') return 'solved';
-  if (val === 'review' || val === 'needs_review' || val === 'needs review' || val === 'needs-review') {
-    return 'review';
-  }
-  if (val === 'not_started' || val === 'not started' || val === 'not-started' || val === 'todo') {
-    return null;
-  }
-  return undefined;
-}
-
-export function buildProgressStatusMap(progressList) {
-  const statusMap = new Map();
-  for (const item of progressList || []) {
-    const normalized = normalizeProgressStatus(item.status);
-    if (!normalized) continue;
-    const prev = statusMap.get(item.lcNumber);
-    // Never let a duplicate lower-priority entry overwrite 'solved'
-    if (prev === 'solved' && normalized !== 'solved') continue;
-    statusMap.set(item.lcNumber, normalized);
-  }
-  return statusMap;
-}
-
-export function computeProgressSummary(problems, progressList) {
-  const statusMap = buildProgressStatusMap(progressList);
-
-  const totalProblems = problems.length;
-  let solvedCount = 0;
-  let reviewCount = 0;
-
-  const moduleBreakdown = MODULES.map((m) => ({
-    module: m.id,
-    name: m.name,
-    shortName: m.shortName,
-    total: 0,
-    solved: 0,
-    review: 0,
-    notStarted: 0,
-    percentage: 0,
-  }));
-
-  const modMap = new Map(moduleBreakdown.map((m) => [m.module, m]));
-
-  for (const prob of problems) {
-    const modEntry = modMap.get(prob.module);
-    if (modEntry) modEntry.total += 1;
-
-    const st = statusMap.get(prob.lcNumber);
-    if (st === 'solved') {
-      solvedCount += 1;
-      if (modEntry) modEntry.solved += 1;
-    } else if (st === 'review') {
-      reviewCount += 1;
-      if (modEntry) modEntry.review += 1;
-    }
-  }
-
-  for (const modEntry of moduleBreakdown) {
-    modEntry.notStarted = Math.max(0, modEntry.total - modEntry.solved - modEntry.review);
-    modEntry.percentage = modEntry.total
-      ? Math.round((modEntry.solved / modEntry.total) * 100)
-      : 0;
-  }
-
-  return {
-    totalProblems,
-    solvedCount,
-    reviewCount,
-    notStartedCount: Math.max(0, totalProblems - solvedCount - reviewCount),
-    overallPercentage: totalProblems ? Math.round((solvedCount / totalProblems) * 100) : 0,
-    modules: moduleBreakdown,
-  };
-}
-
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-    const statusMap = buildProgressStatusMap(req.user.progress);
+    let synced = false;
+    if (req.query.nosync !== '1' && req.user.leetcodeUsername) {
+      try {
+        const bypassStale = req.query.sync === '1';
+        const syncRes = await maybeOpportunisticSync(req.user, { bypassStale });
+        synced = Boolean(syncRes);
+      } catch (syncErr) {
+        console.warn('[VCC API] Opportunistic sync error:', syncErr?.message || syncErr);
+      }
+    }
 
-    const enriched = problems.map((p) => ({
-      ...p,
-      userStatus: statusMap.get(p.lcNumber) || null,
-    }));
+    const [problems, freshUser] = await Promise.all([
+      Problem.find({}).sort({ module: 1, order: 1 }).lean(),
+      synced ? User.findById(req.user._id).select('-passwordHash') : Promise.resolve(null),
+    ]);
 
-    const summary = computeProgressSummary(problems, req.user.progress);
+    const activeUser = freshUser || req.user;
+    const enriched = enrichProblemsForUser(
+      problems,
+      activeUser.progress,
+      activeUser.leetcodeSync
+    );
+    const summary = computeProgressSummary(
+      problems,
+      activeUser.progress,
+      activeUser.leetcodeSync
+    );
+
     res.json({
       problems: enriched,
       summary,
       modules: MODULES,
+      leetcodeUsername: activeUser.leetcodeUsername || null,
+      leetcodeSync: activeUser.leetcodeSync || {
+        status: activeUser.leetcodeUsername ? 'ok' : 'unlinked',
+        lastSyncedAt: null,
+        lastError: null,
+        lastCheckedCount: 0,
+        partialHistory: false,
+      },
     });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to load problems' });
+  }
+});
+
+router.post('/sync', requireAuth, async (req, res) => {
+  try {
+    const syncResult = await syncUserLeetCodeProgress(req.user._id, {
+      force: true,
+      bypassCache: true,
+    });
+
+    const [problems, freshUser] = await Promise.all([
+      Problem.find({}).sort({ module: 1, order: 1 }).lean(),
+      User.findById(req.user._id).select('-passwordHash'),
+    ]);
+
+    const activeUser = freshUser || req.user;
+    const enriched = enrichProblemsForUser(
+      problems,
+      activeUser.progress,
+      activeUser.leetcodeSync
+    );
+    const summary = computeProgressSummary(
+      problems,
+      activeUser.progress,
+      activeUser.leetcodeSync
+    );
+
+    res.json({
+      ok: syncResult.ok,
+      rateLimited: Boolean(syncResult.rateLimited),
+      syncStatus: syncResult.syncStatus,
+      error: syncResult.error || null,
+      newlySolved: syncResult.newlySolved || [],
+      newlyReviewed: syncResult.newlyReviewed || [],
+      leetcodeUsername: activeUser.leetcodeUsername || null,
+      leetcodeSync: activeUser.leetcodeSync,
+      problems: enriched,
+      summary,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to synchronize LeetCode progress' });
   }
 });
 
@@ -115,7 +119,7 @@ router.patch('/:lcNumber/status', requireAuth, async (req, res) => {
     if (!isOpenAction) {
       return res.status(403).json({
         error:
-          'Manual problem status changes are disabled. Open a problem to mark it Needs Review, or submit an Accepted solution on LeetCode via the verification extension.',
+          'Manual problem status changes are disabled. Connect your LeetCode username to sync automatically.',
       });
     }
 
@@ -135,7 +139,7 @@ router.patch('/:lcNumber/status', requireAuth, async (req, res) => {
     // Never downgrade an already solved (or already in-review) problem when opened
     if (currentStatus !== null) {
       const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-      const summary = computeProgressSummary(problems, user.progress);
+      const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
       return res.json({
         lcNumber,
         userStatus: currentStatus,
@@ -145,14 +149,20 @@ router.patch('/:lcNumber/status', requireAuth, async (req, res) => {
     }
 
     user.progress = user.progress.filter((p) => p.lcNumber !== lcNumber);
-    user.progress.push({ lcNumber, status: 'review', updatedAt: new Date() });
+    user.progress.push({
+      lcNumber,
+      status: 'review',
+      source: 'portal_open',
+      updatedAt: new Date(),
+    });
 
     await user.save();
+    invalidateUserSyncState(req.user._id, user.leetcodeUsername);
 
     const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-    const summary = computeProgressSummary(problems, user.progress);
+    const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
 
-    console.info('[VCC API] Problem opened -> Needs Review:', {
+    console.info('[VCC API] Problem opened -> Need Review:', {
       userId: req.user._id.toString(),
       role: req.user.role,
       lcNumber,
@@ -225,7 +235,7 @@ router.post('/verify-submission', requireAuth, async (req, res) => {
 
     if (alreadyExact) {
       const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-      const summary = computeProgressSummary(problems, user.progress);
+      const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
       return res.json({
         lcNumber: problem.lcNumber,
         slug: problem.slug,
@@ -241,13 +251,15 @@ router.post('/verify-submission', requireAuth, async (req, res) => {
       lcNumber: problem.lcNumber,
       status: 'solved',
       submissionId: cleanSubId,
+      source: 'extension',
       updatedAt: new Date(),
     });
 
     await user.save();
+    invalidateUserSyncState(req.user._id, user.leetcodeUsername);
 
     const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-    const summary = computeProgressSummary(problems, user.progress);
+    const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
 
     console.info('[VCC API] Verified Accepted submission saved:', {
       userId: req.user._id.toString(),
@@ -266,9 +278,8 @@ router.post('/verify-submission', requireAuth, async (req, res) => {
       summary,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Failed to verify submission' });
+    res.status(500).json({ error: err.message || 'Failed to update problem status' });
   }
 });
 
 export default router;
-

@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, Users, BarChart3, Search } from 'lucide-react';
 import { apiRequest } from '../utils/api';
+import LeetCodeSyncCard from './LeetCodeSyncCard';
 
-export default function CoordinatorDashboard() {
+export default function CoordinatorDashboard({
+  user,
+  problems = [],
+  summary,
+  syncingLc,
+  syncFeedback,
+  onSaveLeetCodeUsername,
+  onSyncNow,
+  onOpenProblem,
+}) {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [studentQuery, setStudentQuery] = useState('');
@@ -59,6 +69,19 @@ export default function CoordinatorDashboard() {
           </p>
         </div>
       </div>
+
+      {/* Coordinator Profile & Personal LeetCode Progress (isolated from student cohort metrics) */}
+      <LeetCodeSyncCard
+        user={user}
+        summary={summary}
+        problems={problems}
+        syncing={syncingLc}
+        syncFeedback={syncFeedback}
+        onSaveUsername={onSaveLeetCodeUsername}
+        onSyncNow={onSyncNow}
+        onOpenProblem={onOpenProblem}
+        showPersonalProgress={true}
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

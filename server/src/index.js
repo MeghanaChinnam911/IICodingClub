@@ -13,6 +13,7 @@ import syllabusRoutes from './routes/syllabus.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
 import { ensureSeeded } from './seed.js';
+import { startLeetCodeScheduler } from './services/leetcodeScheduler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -92,6 +93,7 @@ async function start() {
     }
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
+      startLeetCodeScheduler();
     });
   } catch (err) {
     console.error('Failed to start server:', err.message);

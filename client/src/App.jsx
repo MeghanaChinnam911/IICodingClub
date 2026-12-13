@@ -129,18 +129,23 @@ export default function App() {
       setModules(data.modules || []);
       setSummary(data.summary || null);
       if (data.leetcodeSync !== undefined || data.leetcodeUsername !== undefined) {
-        setUser((prev) =>
-          prev
-            ? {
-                ...prev,
-                leetcodeUsername:
-                  data.leetcodeUsername !== undefined
-                    ? data.leetcodeUsername
-                    : prev.leetcodeUsername,
-                leetcodeSync: data.leetcodeSync || prev.leetcodeSync,
-              }
-            : prev
-        );
+        setUser((prev) => {
+          if (!prev) return prev;
+          const nextLc =
+            data.leetcodeUsername !== undefined ? data.leetcodeUsername : prev.leetcodeUsername;
+          const nextSync = data.leetcodeSync || prev.leetcodeSync;
+          if (
+            nextLc === prev.leetcodeUsername &&
+            JSON.stringify(nextSync) === JSON.stringify(prev.leetcodeSync)
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            leetcodeUsername: nextLc,
+            leetcodeSync: nextSync,
+          };
+        });
       }
     } catch (err) {
       console.error(err);

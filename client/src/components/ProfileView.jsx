@@ -101,12 +101,13 @@ export default function ProfileView({
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
+    if (isEditing) return;
     setName(user?.name || '');
     setEmail(user?.email || '');
     setSection(Number(user?.section) || 1);
     setLeetcodeUsername(user?.leetcodeUsername || '');
     setProfilePicture(user?.profilePicture || '');
-  }, [user]);
+  }, [user, isEditing]);
 
   const totalProblems = summary?.totalProblems ?? 104;
   const solvedCount = summary?.solvedCount ?? user?.progressCount?.solved ?? 0;
@@ -121,6 +122,7 @@ export default function ProfileView({
 
   async function handleFileSelect(e) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setFeedback(null);
     if (!file.type.startsWith('image/')) {
@@ -247,6 +249,11 @@ export default function ProfileView({
               <button
                 type="button"
                 onClick={() => {
+                  setName(user?.name || '');
+                  setEmail(user?.email || '');
+                  setSection(Number(user?.section) || 1);
+                  setLeetcodeUsername(user?.leetcodeUsername || '');
+                  setProfilePicture(user?.profilePicture || '');
                   setFeedback(null);
                   setIsEditing(true);
                 }}
@@ -402,6 +409,13 @@ export default function ProfileView({
                       Profile Picture
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
+                      {profilePicture && (
+                        <img
+                          src={profilePicture}
+                          alt="Selected profile preview"
+                          className="w-9 h-9 rounded-lg object-cover border border-slate-300 dark:border-slate-700 shrink-0"
+                        />
+                      )}
                       <label className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
                         <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                         Upload Photo

@@ -23,14 +23,16 @@ Official full-stack **MongoDB Atlas, Express.js, React.js (Tailwind CSS), Node.j
 5. **Coordinator Dashboard**
    - Role-protected admin panel showing batch/section completion rates, module completion breakdown, and registered student progress.
 
-## Deploying Live (Render / Railway)
+## Live Deployment (Render Backend + Vercel Frontend)
 
-1. Ensure **MongoDB Atlas** Network Access allows `0.0.0.0/0` (for cloud hosting).
-2. Set environment variables on your hosting service:
-   - `MONGO_URI` (your MongoDB Atlas connection string with `/vignan_dsa`)
-   - `JWT_SECRET` (a strong random secret)
-   - `COORDINATOR_EMAIL`
-   - `COORDINATOR_PASSWORD`
-   - `CLIENT_URL` (your deployed app URL, e.g. `https://vignan-dsa-portal.onrender.com`)
-3. **Build Command**: `npm run build`
-4. **Start Command**: `npm start`
+### Backend (Render: `https://iicodingclub.onrender.com`)
+- **Build Command**: `npm --prefix server install` (or `npm run build`)
+- **Start Command**: `npm start`
+- **Environment Variables**: `MONGO_URI`, `JWT_SECRET`, `COORDINATOR_EMAIL`, `COORDINATOR_PASSWORD`, `CLIENT_URL` (optional comma-separated custom domains; `*.vercel.app` origins are allowed automatically).
+
+### Frontend (Vercel)
+- **Root Directory**: `client`
+- **Framework Preset**: `Vite`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Environment Variable**: `VITE_API_URL=https://iicodingclub.onrender.com` (also pre-configured in `client/.env.production`).

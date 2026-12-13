@@ -27,13 +27,32 @@ if (process.platform === 'win32' && MONGO_URI.startsWith('mongodb+srv://')) {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
 }
 
-const allowedOrigins = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.split(',').map((o) => o.trim())
-  : true;
+const explicitOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const defaultAllowed = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:5000',
+  'https://iicodingclub.onrender.com',
+  ...explicitOrigins,
+]);
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const clean = origin.replace(/\/+$/, '');
+      if (
+        defaultAllowed.has(clean) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(clean)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
   })
 );

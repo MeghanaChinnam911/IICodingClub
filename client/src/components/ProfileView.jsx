@@ -15,6 +15,22 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
+const ALL_SECTIONS = Array.from({ length: 18 }, (_, i) => i + 1);
+
+const BATCH_SECTIONS = {
+  1: [1, 2, 4, 8, 14, 15, 17],
+  2: [3, 6, 7, 11, 18],
+  3: [5, 9, 10, 12, 13, 16],
+};
+
+function getBatchFromSection(section) {
+  const sec = Number(section);
+  for (const [b, list] of Object.entries(BATCH_SECTIONS)) {
+    if (list.includes(sec)) return Number(b);
+  }
+  return 1;
+}
+
 function getInitials(name) {
   const parts = String(name || 'VCC')
     .trim()
@@ -72,9 +88,13 @@ export default function ProfileView({
   onUpdateProfile,
   onSyncNow,
 }) {
+  const isCoordinator = user?.role === 'coordinator';
+  const studentBatch = user?.batch || getBatchFromSection(user?.section);
+
   const [isEditing, setIsEditing] = useState(false);
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [section, setSection] = useState(Number(user?.section) || 1);
   const [leetcodeUsername, setLeetcodeUsername] = useState(user?.leetcodeUsername || '');
   const [profilePicture, setProfilePicture] = useState(user?.profilePicture || '');
   const [saving, setSaving] = useState(false);
@@ -83,6 +103,7 @@ export default function ProfileView({
   useEffect(() => {
     setName(user?.name || '');
     setEmail(user?.email || '');
+    setSection(Number(user?.section) || 1);
     setLeetcodeUsername(user?.leetcodeUsername || '');
     setProfilePicture(user?.profilePicture || '');
   }, [user]);
@@ -117,6 +138,7 @@ export default function ProfileView({
   function handleCancelEdit() {
     setName(user?.name || '');
     setEmail(user?.email || '');
+    setSection(Number(user?.section) || 1);
     setLeetcodeUsername(user?.leetcodeUsername || '');
     setProfilePicture(user?.profilePicture || '');
     setFeedback(null);
@@ -135,8 +157,15 @@ export default function ProfileView({
       setFeedback({ type: 'error', text: 'Full Name must be at least 2 characters.' });
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (isCoordinator && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setFeedback({ type: 'error', text: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!isCoordinator && !ALL_SECTIONS.includes(Number(section))) {
+      setFeedback({
+        type: 'error',
+        text: 'Please select a valid section (1 to 18).',
+      });
       return;
     }
     if (cleanLc && !/^[A-Za-z0-9_-]{1,30}$/.test(cleanLc)) {
@@ -149,12 +178,20 @@ export default function ProfileView({
 
     setSaving(true);
     try {
-      await onUpdateProfile({
-        name: cleanName,
-        email: cleanEmail,
-        leetcodeUsername: cleanLc,
-        profilePicture: profilePicture.trim() || null,
-      });
+      const payload = isCoordinator
+        ? {
+            name: cleanName,
+            email: cleanEmail,
+            leetcodeUsername: cleanLc,
+            profilePicture: profilePicture.trim() || null,
+          }
+        : {
+            name: cleanName,
+            section: Number(section),
+            leetcodeUsername: cleanLc,
+          };
+
+      await onUpdateProfile(payload);
       setFeedback({ type: 'ok', text: 'Profile updated successfully.' });
       setIsEditing(false);
     } catch (err) {
@@ -190,33 +227,22 @@ export default function ProfileView({
                 </h2>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
-                    user?.role === 'coordinator'
+                    isCoordinator
                       ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
                       : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                   }`}
                 >
-                  {user?.role === 'coordinator' ? 'Coordinator' : 'Student Member'}
+                  {isCoordinator ? 'Coordinator' : 'Student Member'}
                 </span>
               </div>
               <p className="vcc-text-secondary text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
                 Reg No: <span className="font-mono font-semibold">{user?.regNo}</span>
-                {user?.role === 'student' && ` • Section ${user?.section}`}
+                {!isCoordinator && ` • Batch ${studentBatch} • Section ${user?.section}`}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-center">
-            {hasLinkedLc && onSyncNow && !isEditing && (
-              <button
-                type="button"
-                disabled={syncingLc}
-                onClick={onSyncNow}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${syncingLc ? 'animate-spin' : ''}`} />
-                {syncingLc ? 'Syncing...' : 'Sync LeetCode'}
-              </button>
-            )}
             {!isEditing && (
               <button
                 type="button"
@@ -289,10 +315,14 @@ export default function ProfileView({
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="profile-edit-name"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                >
                   Full Name
                 </label>
                 <input
+                  id="profile-edit-name"
                   type="text"
                   required
                   minLength={2}
@@ -303,27 +333,38 @@ export default function ProfileView({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Registered Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Must be unique across all registered members.
-                </p>
-              </div>
+              {!isCoordinator && (
+                <div>
+                  <label
+                    htmlFor="profile-edit-section"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Section (1 to 18)
+                  </label>
+                  <select
+                    id="profile-edit-section"
+                    value={section}
+                    onChange={(e) => setSection(Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    {ALL_SECTIONS.map((sec) => (
+                      <option key={sec} value={sec}>
+                        Section {sec}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="profile-edit-leetcode"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                >
                   LeetCode Username
                 </label>
                 <input
+                  id="profile-edit-leetcode"
                   type="text"
                   value={leetcodeUsername}
                   onChange={(e) => setLeetcodeUsername(e.target.value)}
@@ -333,44 +374,67 @@ export default function ProfileView({
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Must be a valid, unique LeetCode username. Changing it resets and rebuilds progress from the new account.
+                  Must be unique. Saving rebuilds and syncs progress from the newly entered account.
                 </p>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Profile Picture
-                </label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
-                    <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                    Upload Photo
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      onChange={handleFileSelect}
-                      className="hidden"
-                    />
-                  </label>
-                  {profilePicture && (
-                    <button
-                      type="button"
-                      onClick={() => setProfilePicture('')}
-                      className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+              {isCoordinator ? (
+                <>
+                  <div>
+                    <label
+                      htmlFor="profile-edit-email"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Remove
-                    </button>
-                  )}
+                      Registered Email Address
+                    </label>
+                    <input
+                      id="profile-edit-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Profile Picture
+                    </label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                        Upload Photo
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          onChange={handleFileSelect}
+                          className="hidden"
+                        />
+                      </label>
+                      {profilePicture && (
+                        <button
+                          type="button"
+                          onClick={() => setProfilePicture('')}
+                          className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Registered Email Address (Read-Only)
+                  </label>
+                  <div className="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 break-all">
+                    {user?.email}
+                  </div>
                 </div>
-                <input
-                  type="url"
-                  value={profilePicture.startsWith('data:') ? '' : profilePicture}
-                  onChange={(e) => setProfilePicture(e.target.value)}
-                  placeholder="Or paste https:// image URL"
-                  className="mt-2 w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
+              )}
             </div>
 
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 grid sm:grid-cols-3 gap-3 text-xs text-slate-500 dark:text-slate-400">
@@ -382,7 +446,7 @@ export default function ProfileView({
                 <span className="font-semibold">Account Role:</span> {user?.role}
               </div>
               <div>
-                <span className="font-semibold">Section:</span> Section {user?.section}
+                <span className="font-semibold">Assigned Batch:</span> Batch {studentBatch}
               </div>
             </div>
 
@@ -459,7 +523,10 @@ export default function ProfileView({
                 <ShieldCheck className="w-3.5 h-3.5" /> Registration Details
               </div>
               <div className="font-semibold text-slate-900 dark:text-white mt-1">
-                {user?.regNo} • {user?.role === 'coordinator' ? 'Program Coordinator' : `Section ${user?.section}`}
+                {user?.regNo} •{' '}
+                {isCoordinator
+                  ? 'Program Coordinator'
+                  : `Batch ${studentBatch} • Section ${user?.section}`}
               </div>
             </div>
 

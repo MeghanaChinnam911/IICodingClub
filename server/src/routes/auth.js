@@ -73,6 +73,7 @@ function handleDuplicateKeyError(err, res) {
 }
 
 function serializeUser(user) {
+  const effectiveBatch = user.batch || getBatchForSection(user.section) || 1;
   const base = {
     id: user._id,
     regNo: user.regNo,
@@ -80,6 +81,7 @@ function serializeUser(user) {
     email: user.email,
     role: user.role,
     section: user.section,
+    batch: effectiveBatch,
     profilePicture: user.profilePicture || null,
     leetcodeUsername: user.leetcodeUsername || null,
     leetcodeSync: user.leetcodeSync || {
@@ -96,9 +98,6 @@ function serializeUser(user) {
     createdAt: user.createdAt || null,
     updatedAt: user.updatedAt || null,
   };
-  if (user.role === 'coordinator') {
-    base.batch = user.batch;
-  }
   return base;
 }
 
@@ -280,7 +279,25 @@ async function handleUpdateProfile(req, res) {
       return res.status(404).json({ error: 'User account not found.' });
     }
 
-    const { name, email, leetcodeUsername, profilePicture } = req.body || {};
+    const { name, email, section, leetcodeUsername, profilePicture, regNo, role, batch } =
+      req.body || {};
+
+    if (user.role !== 'coordinator') {
+      if (regNo !== undefined && String(regNo).trim().toUpperCase() !== user.regNo) {
+        return res.status(403).json({ error: 'Registration number cannot be modified.' });
+      }
+      if (role !== undefined && role !== user.role) {
+        return res.status(403).json({ error: 'Account role cannot be modified.' });
+      }
+      if (batch !== undefined && Number(batch) !== Number(user.batch)) {
+        return res.status(403).json({ error: 'Assigned batch cannot be modified.' });
+      }
+      if (email !== undefined && String(email).trim().toLowerCase() !== user.email) {
+        return res.status(403).json({
+          error: 'Registered email address cannot be modified by students.',
+        });
+      }
+    }
 
     if (name !== undefined) {
       const cleanName = String(name).trim();
@@ -290,7 +307,17 @@ async function handleUpdateProfile(req, res) {
       user.name = cleanName;
     }
 
-    if (email !== undefined) {
+    if (section !== undefined && user.role !== 'coordinator') {
+      const secNum = Number(section);
+      const secBatch = getBatchForSection(secNum);
+      if (!secBatch) {
+        return res.status(400).json({ error: 'Section must be between 1 and 18.' });
+      }
+      user.section = secNum;
+      user.batch = secBatch;
+    }
+
+    if (email !== undefined && user.role === 'coordinator') {
       const cleanEmail = String(email).trim().toLowerCase();
       if (!EMAIL_REGEX.test(cleanEmail)) {
         return res.status(400).json({ error: 'Please enter a valid email address.' });

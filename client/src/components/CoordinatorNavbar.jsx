@@ -4,6 +4,7 @@ import {
   BookOpen,
   Compass,
   Trophy,
+  CalendarDays,
   ShieldCheck,
   User as UserIcon,
   LogOut,
@@ -27,6 +28,7 @@ export default function CoordinatorNavbar({
     { id: 'problems', label: 'Problem Hub', icon: BookOpen },
     { id: 'syllabus', label: 'Syllabus', icon: Compass },
     { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
+    { id: 'events', label: 'Events', icon: CalendarDays },
     { id: 'admin', label: 'Coordinator Analytics', icon: ShieldCheck },
     { id: 'profile', label: 'Profile', icon: UserIcon },
   ];

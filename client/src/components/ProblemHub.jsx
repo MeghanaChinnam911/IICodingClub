@@ -48,6 +48,7 @@ export default function ProblemHub({
   onSaveLeetCodeUsername,
   onSyncNow,
   onOpenProblem,
+  onOpenProfile,
 }) {
   const [search, setSearch] = useState('');
   const [selectedModule, setSelectedModule] = useState('all');
@@ -102,6 +103,7 @@ export default function ProblemHub({
         syncFeedback={syncFeedback}
         onSaveUsername={onSaveLeetCodeUsername}
         onSyncNow={onSyncNow}
+        onOpenProfile={onOpenProfile}
       />
 
       <ProgressOverview

@@ -10,6 +10,7 @@ import LeaderboardView from './components/LeaderboardView';
 import CoordinatorDashboard from './components/CoordinatorDashboard';
 import CoordinatorLeetCodeModal from './components/CoordinatorLeetCodeModal';
 import ProfileView from './components/ProfileView';
+import EventsView from './components/EventsView';
 import Footer from './components/Footer';
 
 function buildLocalSummary(problemList, moduleList) {
@@ -546,6 +547,7 @@ export default function App() {
               onSaveLeetCodeUsername={handleSaveLeetCodeUsername}
               onSyncNow={handleSyncNow}
               onOpenProblem={handleOpenProblem}
+              onOpenProfile={() => setActiveTab('profile')}
             />
           )
         )}
@@ -558,6 +560,8 @@ export default function App() {
         )}
 
         {activeTab === 'leaderboard' && <LeaderboardView user={user} />}
+
+        {activeTab === 'events' && <EventsView />}
 
         {activeTab === 'admin' && user.role === 'coordinator' && <CoordinatorDashboard />}
 

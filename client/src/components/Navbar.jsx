@@ -3,6 +3,7 @@ import {
   BookOpen,
   Compass,
   Trophy,
+  CalendarDays,
   ShieldCheck,
   User as UserIcon,
   Sun,
@@ -38,6 +39,7 @@ export default function Navbar({
     { id: 'problems', label: 'Problem Hub', icon: BookOpen },
     { id: 'syllabus', label: 'Syllabus', icon: Compass },
     { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
+    { id: 'events', label: 'Events', icon: CalendarDays },
   ];
 
   if (user.role === 'coordinator') {
@@ -58,37 +60,21 @@ export default function Navbar({
         <button
           type="button"
           onClick={() => selectTab(user.role === 'coordinator' ? 'admin' : 'problems')}
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left cursor-pointer group"
+          className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-left cursor-pointer group"
         >
-          <ClubLogo darkMode={darkMode} className="h-11 sm:h-12 w-auto" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="vcc-heading-main font-extrabold text-xs sm:text-sm tracking-wide leading-tight truncate uppercase text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                VIGNAN CODING CLUB
-              </span>
-              <span
-                className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
-                  isOnline
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                    : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
-                  }`}
-                />
-                {isOnline ? 'ONLINE' : 'OFFLINE'}
-              </span>
+          <ClubLogo darkMode={darkMode} className="h-10 sm:h-11 w-auto" />
+          <div className="leading-tight">
+            <div className="vcc-heading-main font-extrabold text-xs sm:text-sm tracking-wide whitespace-nowrap uppercase text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              VIGNAN CODING CLUB
             </div>
-            <div className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-indigo-600 dark:text-indigo-400 truncate uppercase">
+            <div className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-indigo-600 dark:text-indigo-400 whitespace-nowrap uppercase">
               LEARN • CODE • GROW
             </div>
           </div>
         </button>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
+        <nav className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl shrink-0">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -97,29 +83,29 @@ export default function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => selectTab(item.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
+                className={`px-2.5 lg:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                   active
                     ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                {item.label}
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
 
         {/* User + Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => selectTab('profile')}
             title="View & Edit Profile"
             className="hidden sm:flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition cursor-pointer text-right"
           >
-            <div className="flex flex-col items-end">
-              <span className="text-xs font-semibold leading-tight flex items-center gap-1.5 text-slate-900 dark:text-white">
+            <div className="flex flex-col items-end min-w-0">
+              <span className="text-xs font-semibold leading-tight flex items-center gap-1.5 text-slate-900 dark:text-white whitespace-nowrap">
                 {user.role === 'coordinator' ? user.name : user.regNo}
                 {user.role === 'coordinator' && (
                   <span className="px-1.5 py-0.5 text-[10px] rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-bold">
@@ -127,7 +113,7 @@ export default function Navbar({
                   </span>
                 )}
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[165px] lg:max-w-[210px]">
                 {user.role === 'coordinator'
                   ? user.email
                   : `${user.name} • Section ${user.section}`}
@@ -202,16 +188,6 @@ export default function Navbar({
                 </div>
               </div>
             </div>
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                isOnline
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-              }`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-              {isOnline ? 'ONLINE' : 'OFFLINE'}
-            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">

@@ -12,6 +12,7 @@ import problemRoutes from './routes/problems.js';
 import syllabusRoutes from './routes/syllabus.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import adminRoutes from './routes/admin.js';
+import eventRoutes from './routes/events.js';
 import User from './models/User.js';
 import { ensureSeeded } from './seed.js';
 import { startLeetCodeScheduler } from './services/leetcodeScheduler.js';
@@ -59,7 +60,7 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -74,6 +75,7 @@ app.use('/api/problems', problemRoutes);
 app.use('/api/syllabus', syllabusRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/events', eventRoutes);
 
 const clientDistPath = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDistPath)) {

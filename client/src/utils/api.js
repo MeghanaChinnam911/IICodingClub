@@ -1,4 +1,5 @@
-const API_BASE = '/api';
+const rawBase = import.meta.env.VITE_API_URL?.trim();
+const API_BASE = rawBase ? `${rawBase.replace(/\/+$/, '')}/api` : '/api';
 
 export function getStoredToken() {
   return localStorage.getItem('vcc_token');

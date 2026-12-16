@@ -148,6 +148,8 @@ export const PROBLEMS = RAW_PROBLEMS.map((p, idx) => {
   const mod = MODULES.find((m) => m.id === p.module);
   const slug = toSlug(p.title);
   return {
+    curriculum: 'advanced',
+    entryKey: `advanced-${p.lcNumber}`,
     order: idx + 1,
     lcNumber: p.lcNumber,
     title: p.title,
@@ -156,6 +158,8 @@ export const PROBLEMS = RAW_PROBLEMS.map((p, idx) => {
     difficulty: p.difficulty,
     module: p.module,
     moduleName: mod ? mod.name : `Module ${p.module}`,
+    subtopic: null,
+    subtopicOrder: 1,
     primaryAlgorithm: p.primaryAlgorithm,
   };
 });

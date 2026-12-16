@@ -13,59 +13,80 @@ import ProfileView from './components/ProfileView';
 import EventsView from './components/EventsView';
 import Footer from './components/Footer';
 
-function buildLocalSummary(problemList, moduleList) {
-  const totalProblems = problemList.length;
-  let solvedCount = 0;
-  let reviewCount = 0;
+function buildLocalSummary(problemList, moduleList, beginnerTopicList) {
+  const beginnerProblems = problemList.filter((p) => p.curriculum === 'beginner');
+  const advancedProblems = problemList.filter((p) => p.curriculum !== 'beginner');
 
-  const modMap = new Map(
-    (moduleList || []).map((m) => [
-      m.id,
-      {
-        module: m.id,
-        name: m.name,
-        shortName: m.shortName,
-        total: 0,
-        solved: 0,
-        review: 0,
-        notStarted: 0,
-        percentage: 0,
-      },
-    ])
-  );
+  const computeGroup = (items, defs, keyField) => {
+    let solvedCount = 0;
+    let reviewCount = 0;
+    const map = new Map(
+      (defs || []).map((d) => [
+        d.id,
+        {
+          [keyField]: d.id,
+          module: d.id,
+          name: d.name,
+          shortName: d.shortName,
+          total: 0,
+          solved: 0,
+          review: 0,
+          notStarted: 0,
+          percentage: 0,
+        },
+      ])
+    );
 
-  for (const p of problemList) {
-    let modEntry = modMap.get(p.module);
-    if (!modEntry) {
-      modEntry = {
-        module: p.module,
-        name: p.moduleName || `Module ${p.module}`,
-        shortName: p.moduleName || `Mod ${p.module}`,
-        total: 0,
-        solved: 0,
-        review: 0,
-        notStarted: 0,
-        percentage: 0,
-      };
-      modMap.set(p.module, modEntry);
+    for (const p of items) {
+      let entry = map.get(p.module);
+      if (!entry) {
+        entry = {
+          [keyField]: p.module,
+          module: p.module,
+          name: p.moduleName || `Module ${p.module}`,
+          shortName: p.moduleName || `Mod ${p.module}`,
+          total: 0,
+          solved: 0,
+          review: 0,
+          notStarted: 0,
+          percentage: 0,
+        };
+        map.set(p.module, entry);
+      }
+      entry.total += 1;
+      const st = normalizeClientStatus(p.userStatus);
+      if (st === 'solved') {
+        solvedCount += 1;
+        entry.solved += 1;
+      } else if (st === 'review') {
+        reviewCount += 1;
+        entry.review += 1;
+      }
     }
-    modEntry.total += 1;
 
-    const st = normalizeClientStatus(p.userStatus);
-    if (st === 'solved') {
-      solvedCount += 1;
-      modEntry.solved += 1;
-    } else if (st === 'review') {
-      reviewCount += 1;
-      modEntry.review += 1;
-    }
-  }
+    const breakdown = Array.from(map.values()).map((m) => ({
+      ...m,
+      notStarted: Math.max(0, m.total - m.solved - m.review),
+      percentage: m.total ? Math.round((m.solved / m.total) * 100) : 0,
+    }));
 
-  const modules = Array.from(modMap.values()).map((m) => ({
-    ...m,
-    notStarted: Math.max(0, m.total - m.solved - m.review),
-    percentage: m.total ? Math.round((m.solved / m.total) * 100) : 0,
-  }));
+    const totalProblems = items.length;
+    return {
+      totalProblems,
+      solvedCount,
+      reviewCount,
+      notStartedCount: Math.max(0, totalProblems - solvedCount - reviewCount),
+      overallPercentage: totalProblems ? Math.round((solvedCount / totalProblems) * 100) : 0,
+      breakdown,
+    };
+  };
+
+  const beg = computeGroup(beginnerProblems, beginnerTopicList, 'topic');
+  const adv = computeGroup(advancedProblems, moduleList, 'module');
+
+  const totalProblems = beg.totalProblems + adv.totalProblems;
+  const solvedCount = beg.solvedCount + adv.solvedCount;
+  const reviewCount = beg.reviewCount + adv.reviewCount;
 
   return {
     totalProblems,
@@ -73,7 +94,23 @@ function buildLocalSummary(problemList, moduleList) {
     reviewCount,
     notStartedCount: Math.max(0, totalProblems - solvedCount - reviewCount),
     overallPercentage: totalProblems ? Math.round((solvedCount / totalProblems) * 100) : 0,
-    modules,
+    modules: adv.breakdown,
+    beginner: {
+      totalProblems: beg.totalProblems,
+      solvedCount: beg.solvedCount,
+      reviewCount: beg.reviewCount,
+      notStartedCount: beg.notStartedCount,
+      overallPercentage: beg.overallPercentage,
+      topics: beg.breakdown,
+    },
+    advanced: {
+      totalProblems: adv.totalProblems,
+      solvedCount: adv.solvedCount,
+      reviewCount: adv.reviewCount,
+      notStartedCount: adv.notStartedCount,
+      overallPercentage: adv.overallPercentage,
+      modules: adv.breakdown,
+    },
   };
 }
 
@@ -94,6 +131,7 @@ export default function App() {
 
   const [problems, setProblems] = useState([]);
   const [modules, setModules] = useState([]);
+  const [beginnerTopics, setBeginnerTopics] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loadingProblems, setLoadingProblems] = useState(false);
   const [syncingLc, setSyncingLc] = useState(false);
@@ -105,6 +143,8 @@ export default function App() {
   const requestSeqRef = useRef({});
   const problemsRef = useRef([]);
   const pendingReturnSyncRef = useRef(false);
+  const lastReturnSyncAtRef = useRef(0);
+  const followUpSyncTimerRef = useRef(null);
   problemsRef.current = problems;
 
   function toggleDarkMode() {
@@ -127,6 +167,7 @@ export default function App() {
       const data = await apiRequest(path);
       setProblems(data.problems || []);
       setModules(data.modules || []);
+      setBeginnerTopics(data.beginnerTopics || []);
       setSummary(data.summary || null);
       if (data.leetcodeSync !== undefined || data.leetcodeUsername !== undefined) {
         setUser((prev) => {
@@ -265,6 +306,10 @@ export default function App() {
     };
   }, [user, publishPortalAuth]);
 
+  const hasReviewProblems = problems.some(
+    (p) => normalizeClientStatus(p.userStatus) === 'review'
+  );
+
   useEffect(() => {
     if (!user) return undefined;
 
@@ -281,20 +326,41 @@ export default function App() {
           userId: user.id,
           role: user.role,
         });
+        pendingReturnSyncRef.current = false;
+        if (followUpSyncTimerRef.current) {
+          clearTimeout(followUpSyncTimerRef.current);
+          followUpSyncTimerRef.current = null;
+        }
         requestSeqRef.current[lcNum] = (requestSeqRef.current[lcNum] || 0) + 1;
         const updated = problemsRef.current.map((p) =>
           p.lcNumber === lcNum ? { ...p, userStatus: 'solved' } : p
         );
         problemsRef.current = updated;
         setProblems(updated);
-        setSummary(event.data.summary || buildLocalSummary(updated, modules));
+        setSummary(event.data.summary || buildLocalSummary(updated, modules, beginnerTopics));
       }
     }
 
     function triggerReturnSync() {
+      const now = Date.now();
+      if (now - lastReturnSyncAtRef.current < 350) return;
+      lastReturnSyncAtRef.current = now;
+
       const shouldForce = pendingReturnSyncRef.current;
       pendingReturnSyncRef.current = false;
       fetchProblems({ silent: true, forceReturnSync: shouldForce });
+
+      // Follow-up fast check 2.5s after returning from LeetCode in case judging or
+      // LeetCode's recentAcSubmissionList finished slightly after tab focus.
+      if (shouldForce && user.leetcodeUsername) {
+        if (followUpSyncTimerRef.current) clearTimeout(followUpSyncTimerRef.current);
+        followUpSyncTimerRef.current = setTimeout(() => {
+          followUpSyncTimerRef.current = null;
+          if (document.visibilityState === 'visible') {
+            fetchProblems({ silent: true, forceReturnSync: true });
+          }
+        }, 2500);
+      }
     }
 
     function handleVisibilityReturn() {
@@ -307,12 +373,13 @@ export default function App() {
       triggerReturnSync();
     }
 
+    const pollIntervalMs = hasReviewProblems ? 4000 : 20000;
     const autoPollTimer = user.leetcodeUsername
       ? setInterval(() => {
           if (document.visibilityState === 'visible') {
-            fetchProblems({ silent: true });
+            fetchProblems({ silent: true, forceReturnSync: hasReviewProblems });
           }
-        }, 25000)
+        }, pollIntervalMs)
       : null;
 
     window.addEventListener('message', handleExtensionMessage);
@@ -320,11 +387,15 @@ export default function App() {
     document.addEventListener('visibilitychange', handleVisibilityReturn);
     return () => {
       if (autoPollTimer) clearInterval(autoPollTimer);
+      if (followUpSyncTimerRef.current) {
+        clearTimeout(followUpSyncTimerRef.current);
+        followUpSyncTimerRef.current = null;
+      }
       window.removeEventListener('message', handleExtensionMessage);
       window.removeEventListener('focus', handleWindowFocus);
       document.removeEventListener('visibilitychange', handleVisibilityReturn);
     };
-  }, [user, modules, fetchProblems]);
+  }, [user, modules, beginnerTopics, hasReviewProblems, fetchProblems]);
 
   function handleAuthSuccess(token, userObj) {
     setStoredToken(token);
@@ -400,6 +471,8 @@ export default function App() {
         problemsRef.current = res.problems;
         setProblems(res.problems);
       }
+      if (res.modules) setModules(res.modules);
+      if (res.beginnerTopics) setBeginnerTopics(res.beginnerTopics);
       if (res.summary) setSummary(res.summary);
       setUser((prev) =>
         prev
@@ -460,7 +533,7 @@ export default function App() {
       );
       problemsRef.current = updated;
       setProblems(updated);
-      setSummary(buildLocalSummary(updated, modules));
+      setSummary(buildLocalSummary(updated, modules, beginnerTopics));
     }
 
     try {
@@ -539,13 +612,14 @@ export default function App() {
         {activeTab === 'problems' && (
           loadingProblems && problems.length === 0 ? (
             <div className="py-16 text-center text-sm text-slate-500">
-              Loading 104 DSA problems across 10 modules...
+              Loading Vignan Coding Club DSA curricula...
             </div>
           ) : (
             <ProblemHub
               user={user}
               problems={problems}
               modules={modules}
+              beginnerTopics={beginnerTopics}
               summary={summary}
               syncingLc={syncingLc}
               syncFeedback={syncFeedback}

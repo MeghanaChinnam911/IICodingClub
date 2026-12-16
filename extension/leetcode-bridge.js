@@ -43,8 +43,8 @@
     const resultEl = document.querySelector('[data-e2e-locator="submission-result"]');
     if (!resultEl) return;
 
-    const verdictText = (resultEl.textContent || '').trim();
-    if (verdictText === 'Accepted') {
+    const verdictText = (resultEl.textContent || '').trim().toLowerCase();
+    if (verdictText === 'accepted' || verdictText.startsWith('accepted')) {
       reportedDomIds.add(submissionId);
       forwardAcceptedToBackground({
         slug,

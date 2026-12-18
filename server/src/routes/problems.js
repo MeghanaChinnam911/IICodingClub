@@ -2,6 +2,7 @@ import express from 'express';
 import Problem from '../models/Problem.js';
 import User from '../models/User.js';
 import { MODULES } from '../data/problems.js';
+import { BEGINNER_TOPICS } from '../data/beginnerCurriculum.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
   normalizeProgressStatus,
@@ -21,41 +22,33 @@ const router = express.Router();
 
 router.get('/', requireAuth, async (req, res) => {
   try {
-    let synced = false;
+    const problems = await Problem.find({}).lean();
+    let syncRes = null;
+
     if (req.query.nosync !== '1' && req.user.leetcodeUsername) {
       try {
         const bypassStale = req.query.sync === '1';
-        const syncRes = await maybeOpportunisticSync(req.user, { bypassStale });
-        synced = Boolean(syncRes);
+        syncRes = await maybeOpportunisticSync(req.user, { bypassStale, problems });
       } catch (syncErr) {
         console.warn('[VCC API] Opportunistic sync error:', syncErr?.message || syncErr);
       }
     }
 
-    const [problems, freshUser] = await Promise.all([
-      Problem.find({}).sort({ module: 1, order: 1 }).lean(),
-      synced ? User.findById(req.user._id).select('-passwordHash') : Promise.resolve(null),
-    ]);
+    const activeProgress = syncRes?.progress ?? req.user.progress;
+    const activeSync = syncRes?.leetcodeSync ?? req.user.leetcodeSync;
 
-    const activeUser = freshUser || req.user;
-    const enriched = enrichProblemsForUser(
-      problems,
-      activeUser.progress,
-      activeUser.leetcodeSync
-    );
-    const summary = computeProgressSummary(
-      problems,
-      activeUser.progress,
-      activeUser.leetcodeSync
-    );
+    const enriched = enrichProblemsForUser(problems, activeProgress, activeSync);
+    const summary =
+      syncRes?.summary || computeProgressSummary(problems, activeProgress, activeSync);
 
     res.json({
       problems: enriched,
       summary,
       modules: MODULES,
-      leetcodeUsername: activeUser.leetcodeUsername || null,
-      leetcodeSync: activeUser.leetcodeSync || {
-        status: activeUser.leetcodeUsername ? 'ok' : 'unlinked',
+      beginnerTopics: BEGINNER_TOPICS,
+      leetcodeUsername: req.user.leetcodeUsername || null,
+      leetcodeSync: activeSync || {
+        status: req.user.leetcodeUsername ? 'ok' : 'unlinked',
         lastSyncedAt: null,
         lastError: null,
         lastCheckedCount: 0,
@@ -69,27 +62,19 @@ router.get('/', requireAuth, async (req, res) => {
 
 router.post('/sync', requireAuth, async (req, res) => {
   try {
+    const problems = await Problem.find({}).lean();
     const syncResult = await syncUserLeetCodeProgress(req.user._id, {
       force: true,
       bypassCache: true,
+      problems,
+      user: req.user,
     });
 
-    const [problems, freshUser] = await Promise.all([
-      Problem.find({}).sort({ module: 1, order: 1 }).lean(),
-      User.findById(req.user._id).select('-passwordHash'),
-    ]);
-
-    const activeUser = freshUser || req.user;
-    const enriched = enrichProblemsForUser(
-      problems,
-      activeUser.progress,
-      activeUser.leetcodeSync
-    );
-    const summary = computeProgressSummary(
-      problems,
-      activeUser.progress,
-      activeUser.leetcodeSync
-    );
+    const activeProgress = syncResult.progress ?? req.user.progress;
+    const activeSync = syncResult.leetcodeSync ?? req.user.leetcodeSync;
+    const enriched = enrichProblemsForUser(problems, activeProgress, activeSync);
+    const summary =
+      syncResult.summary || computeProgressSummary(problems, activeProgress, activeSync);
 
     res.json({
       ok: syncResult.ok,
@@ -98,10 +83,12 @@ router.post('/sync', requireAuth, async (req, res) => {
       error: syncResult.error || null,
       newlySolved: syncResult.newlySolved || [],
       newlyReviewed: syncResult.newlyReviewed || [],
-      leetcodeUsername: activeUser.leetcodeUsername || null,
-      leetcodeSync: activeUser.leetcodeSync,
+      leetcodeUsername: req.user.leetcodeUsername || null,
+      leetcodeSync: activeSync,
       problems: enriched,
       summary,
+      modules: MODULES,
+      beginnerTopics: BEGINNER_TOPICS,
     });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to synchronize LeetCode progress' });
@@ -123,13 +110,22 @@ router.patch('/:lcNumber/status', requireAuth, async (req, res) => {
       });
     }
 
-    const problem = await Problem.findOne({ lcNumber }).lean();
+    const [problems, user] = await Promise.all([
+      Problem.find({}).lean(),
+      User.findById(req.user._id)
+        .select('_id role leetcodeUsername leetcodeSync progress')
+        .lean(),
+    ]);
+
+    const problem = problems.find((p) => p.lcNumber === lcNumber);
     if (!problem) {
       return res.status(404).json({ error: `Problem LC ${lcNumber} not found.` });
     }
+    if (!user) {
+      return res.status(404).json({ error: 'Authenticated user not found.' });
+    }
 
-    const user = await User.findById(req.user._id);
-    const matchingEntries = user.progress.filter((p) => p.lcNumber === lcNumber);
+    const matchingEntries = (user.progress || []).filter((p) => p.lcNumber === lcNumber);
     const currentStatus = matchingEntries.some((p) => normalizeProgressStatus(p.status) === 'solved')
       ? 'solved'
       : matchingEntries.some((p) => normalizeProgressStatus(p.status) === 'review')
@@ -138,7 +134,6 @@ router.patch('/:lcNumber/status', requireAuth, async (req, res) => {
 
     // Never downgrade an already solved (or already in-review) problem when opened
     if (currentStatus !== null) {
-      const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
       const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
       return res.json({
         lcNumber,
@@ -148,19 +143,20 @@ router.patch('/:lcNumber/status', requireAuth, async (req, res) => {
       });
     }
 
-    user.progress = user.progress.filter((p) => p.lcNumber !== lcNumber);
-    user.progress.push({
-      lcNumber,
-      status: 'review',
-      source: 'portal_open',
-      updatedAt: new Date(),
-    });
+    const nextProgress = [
+      ...(user.progress || []).filter((p) => p.lcNumber !== lcNumber),
+      {
+        lcNumber,
+        status: 'review',
+        source: 'portal_open',
+        updatedAt: new Date(),
+      },
+    ];
 
-    await user.save();
+    await User.updateOne({ _id: user._id }, { $set: { progress: nextProgress } });
     invalidateUserSyncState(req.user._id, user.leetcodeUsername);
 
-    const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-    const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
+    const summary = computeProgressSummary(problems, nextProgress, user.leetcodeSync);
 
     console.info('[VCC API] Problem opened -> Need Review:', {
       userId: req.user._id.toString(),
@@ -200,33 +196,43 @@ router.post('/verify-submission', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Only verified Accepted LeetCode submissions can mark a problem Solved.' });
     }
 
+    const [problems, replayOwner, user] = await Promise.all([
+      Problem.find({}).lean(),
+      User.findOne({
+        _id: { $ne: req.user._id },
+        'progress.submissionId': cleanSubId,
+      })
+        .select('_id')
+        .lean(),
+      User.findById(req.user._id)
+        .select('_id role leetcodeUsername leetcodeSync progress')
+        .lean(),
+    ]);
+
     let problem = null;
     if (cleanSlug) {
-      problem = await Problem.findOne({ slug: cleanSlug }).lean();
+      problem = problems.find((p) => p.slug.toLowerCase() === cleanSlug) || null;
     }
     if (!problem && rawLcNumber && /^\d+$/.test(String(rawLcNumber))) {
-      problem = await Problem.findOne({ lcNumber: Number(rawLcNumber) }).lean();
+      const targetLc = Number(rawLcNumber);
+      problem = problems.find((p) => p.lcNumber === targetLc) || null;
     }
     if (!problem) {
-      return res.status(404).json({ error: 'Submitted problem is not part of the 104-problem curriculum.' });
+      return res.status(404).json({ error: 'Submitted problem is not part of the curriculum.' });
     }
 
     // Ensure one student's submission ID cannot be replayed to mark another student's progress
-    const replayOwner = await User.findOne({
-      _id: { $ne: req.user._id },
-      'progress.submissionId': cleanSubId,
-    })
-      .select('_id')
-      .lean();
-
     if (replayOwner) {
       return res.status(409).json({
         error: 'This LeetCode submission ID has already been verified for another account.',
       });
     }
 
-    const user = await User.findById(req.user._id);
-    const alreadyExact = user.progress.find(
+    if (!user) {
+      return res.status(404).json({ error: 'Authenticated user not found.' });
+    }
+
+    const alreadyExact = (user.progress || []).find(
       (p) =>
         p.lcNumber === problem.lcNumber &&
         normalizeProgressStatus(p.status) === 'solved' &&
@@ -234,7 +240,6 @@ router.post('/verify-submission', requireAuth, async (req, res) => {
     );
 
     if (alreadyExact) {
-      const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
       const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
       return res.json({
         lcNumber: problem.lcNumber,
@@ -246,20 +251,21 @@ router.post('/verify-submission', requireAuth, async (req, res) => {
       });
     }
 
-    user.progress = user.progress.filter((p) => p.lcNumber !== problem.lcNumber);
-    user.progress.push({
-      lcNumber: problem.lcNumber,
-      status: 'solved',
-      submissionId: cleanSubId,
-      source: 'extension',
-      updatedAt: new Date(),
-    });
+    const nextProgress = [
+      ...(user.progress || []).filter((p) => p.lcNumber !== problem.lcNumber),
+      {
+        lcNumber: problem.lcNumber,
+        status: 'solved',
+        submissionId: cleanSubId,
+        source: 'extension',
+        updatedAt: new Date(),
+      },
+    ];
 
-    await user.save();
+    await User.updateOne({ _id: user._id }, { $set: { progress: nextProgress } });
     invalidateUserSyncState(req.user._id, user.leetcodeUsername);
 
-    const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-    const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
+    const summary = computeProgressSummary(problems, nextProgress, user.leetcodeSync);
 
     console.info('[VCC API] Verified Accepted submission saved:', {
       userId: req.user._id.toString(),

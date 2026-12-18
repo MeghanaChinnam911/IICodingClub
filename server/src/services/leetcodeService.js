@@ -154,9 +154,9 @@ function getConfig() {
   return {
     graphqlUrl: process.env.LEETCODE_GRAPHQL_URL || 'https://leetcode.com/graphql',
     timeoutMs: Number(process.env.LEETCODE_TIMEOUT_MS || 8000),
-    cacheTtlMs: Number(process.env.LEETCODE_CACHE_TTL_MS || 10000),
-    cooldownMs: Number(process.env.LEETCODE_SYNC_COOLDOWN_MS || 10000),
-    autoRefreshStaleMs: Number(process.env.LEETCODE_AUTO_REFRESH_STALE_MS || 8000),
+    cacheTtlMs: Number(process.env.LEETCODE_CACHE_TTL_MS || 2000),
+    cooldownMs: Number(process.env.LEETCODE_SYNC_COOLDOWN_MS || 2000),
+    autoRefreshStaleMs: Number(process.env.LEETCODE_AUTO_REFRESH_STALE_MS || 2500),
   };
 }
 
@@ -324,34 +324,40 @@ export async function validateLeetCodeUsername(rawUsername) {
 
 export async function syncUserLeetCodeProgress(
   userId,
-  { force = false, bypassCache = false } = {}
+  { force = false, bypassCache = false, problems: providedProblems = null, user: providedUser = null } = {}
 ) {
   const cfg = getConfig();
-  const user = await User.findById(userId);
+  const [user, problems] = await Promise.all([
+    providedUser
+      ? Promise.resolve(providedUser)
+      : User.findById(userId).select('_id role leetcodeUsername leetcodeSync progress').lean(),
+    providedProblems ? Promise.resolve(providedProblems) : Problem.find({}).lean(),
+  ]);
+
   if (!user) {
     throw new Error('Authenticated user not found.');
   }
 
-  const problems = await Problem.find({}).sort({ module: 1, order: 1 }).lean();
-
   if (!user.leetcodeUsername) {
+    const unlinkedSync = {
+      status: 'unlinked',
+      lastSyncedAt: null,
+      lastError: null,
+      lastCheckedCount: 0,
+      partialHistory: false,
+    };
     if (user.leetcodeSync?.status !== 'unlinked') {
-      user.leetcodeSync = {
-        status: 'unlinked',
-        lastSyncedAt: null,
-        lastError: null,
-        lastCheckedCount: 0,
-        partialHistory: false,
-      };
-      await user.save();
-  lastUserSyncRequestAt.set(String(user._id), Date.now());
+      await User.updateOne({ _id: user._id }, { $set: { leetcodeSync: unlinkedSync } });
+      lastUserSyncRequestAt.set(String(user._id), Date.now());
     }
     return {
       ok: false,
       syncStatus: 'unlinked',
       error: 'No LeetCode username connected.',
-      leetcodeSync: user.leetcodeSync,
-      summary: computeProgressSummary(problems, user.progress, user.leetcodeSync),
+      leetcodeSync: unlinkedSync,
+      progress: user.progress || [],
+      problems,
+      summary: computeProgressSummary(problems, user.progress, unlinkedSync),
       newlySolved: [],
       newlyReviewed: [],
     };
@@ -368,6 +374,8 @@ export async function syncUserLeetCodeProgress(
       syncStatus: user.leetcodeSync.status,
       cached: true,
       leetcodeSync: user.leetcodeSync,
+      progress: user.progress || [],
+      problems,
       summary: computeProgressSummary(problems, user.progress, user.leetcodeSync),
       newlySolved: [],
       newlyReviewed: [],
@@ -375,13 +383,15 @@ export async function syncUserLeetCodeProgress(
   }
 
   if (force && elapsedSinceReq < cfg.cooldownMs) {
-    const waitSec = Math.ceil((cfg.cooldownMs - elapsedSinceReq) / 1000);
+    const waitSec = Math.max(1, Math.ceil((cfg.cooldownMs - elapsedSinceReq) / 1000));
     return {
       ok: user.leetcodeSync?.status === 'ok',
       rateLimited: true,
       syncStatus: user.leetcodeSync?.status || 'ok',
       error: `Please wait ${waitSec}s before syncing again.`,
       leetcodeSync: user.leetcodeSync,
+      progress: user.progress || [],
+      problems,
       summary: computeProgressSummary(problems, user.progress, user.leetcodeSync),
       newlySolved: [],
       newlyReviewed: [],
@@ -397,15 +407,15 @@ export async function syncUserLeetCodeProgress(
 
   if (!lcData.ok) {
     // Preserve all existing verified 'solved' and 'review' progress during API outages
-    user.leetcodeSync = {
+    const unavailableSync = {
       status: 'unavailable',
       lastSyncedAt: user.leetcodeSync?.lastSyncedAt || null,
       lastError: lcData.error,
       lastCheckedCount: 0,
       partialHistory: Boolean(user.leetcodeSync?.partialHistory),
     };
-    await user.save();
-  lastUserSyncRequestAt.set(String(user._id), Date.now());
+    await User.updateOne({ _id: user._id }, { $set: { leetcodeSync: unavailableSync } });
+    lastUserSyncRequestAt.set(String(user._id), Date.now());
 
     console.warn('[VCC Sync] LeetCode sync unavailable:', {
       userId: uid,
@@ -420,8 +430,10 @@ export async function syncUserLeetCodeProgress(
       syncStatus: 'unavailable',
       reason: lcData.reason,
       error: lcData.error,
-      leetcodeSync: user.leetcodeSync,
-      summary: computeProgressSummary(problems, user.progress, user.leetcodeSync),
+      leetcodeSync: unavailableSync,
+      progress: user.progress || [],
+      problems,
+      summary: computeProgressSummary(problems, user.progress, unavailableSync),
       newlySolved: [],
       newlyReviewed: [],
     };
@@ -435,9 +447,7 @@ export async function syncUserLeetCodeProgress(
     partialHistory,
   } = applyLeetCodeDataToProgress(problems, user.progress, lcData);
 
-  user.progress = nextProgress;
-
-  user.leetcodeSync = {
+  const okSync = {
     status: 'ok',
     lastSyncedAt: new Date(),
     lastError: null,
@@ -445,10 +455,13 @@ export async function syncUserLeetCodeProgress(
     partialHistory,
   };
 
-  await user.save();
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { progress: nextProgress, leetcodeSync: okSync } }
+  );
   lastUserSyncRequestAt.set(String(user._id), Date.now());
 
-  const summary = computeProgressSummary(problems, user.progress, user.leetcodeSync);
+  const summary = computeProgressSummary(problems, nextProgress, okSync);
   console.info('[VCC Sync] Public LeetCode sync completed:', {
     userId: uid,
     role: user.role,
@@ -462,7 +475,9 @@ export async function syncUserLeetCodeProgress(
   return {
     ok: true,
     syncStatus: 'ok',
-    leetcodeSync: user.leetcodeSync,
+    leetcodeSync: okSync,
+    progress: nextProgress,
+    problems,
     summary,
     newlySolved,
     newlyReviewed,
@@ -674,10 +689,18 @@ export async function assignLeetCodeUsernameAndSync({
   };
 }
 
-export async function maybeOpportunisticSync(user, { bypassStale = false } = {}) {
+export async function maybeOpportunisticSync(
+  user,
+  { bypassStale = false, problems = null } = {}
+) {
   if (!user || !user.leetcodeUsername) return null;
   if (bypassStale) {
-    return syncUserLeetCodeProgress(user._id, { force: false, bypassCache: true });
+    return syncUserLeetCodeProgress(user._id, {
+      force: false,
+      bypassCache: true,
+      problems,
+      user,
+    });
   }
   const cfg = getConfig();
   const last = user.leetcodeSync?.lastSyncedAt
@@ -686,5 +709,10 @@ export async function maybeOpportunisticSync(user, { bypassStale = false } = {})
   if (Date.now() - last < cfg.autoRefreshStaleMs && user.leetcodeSync?.status === 'ok') {
     return null;
   }
-  return syncUserLeetCodeProgress(user._id, { force: false, bypassCache: false });
+  return syncUserLeetCodeProgress(user._id, {
+    force: false,
+    bypassCache: false,
+    problems,
+    user,
+  });
 }

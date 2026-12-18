@@ -1,0 +1,1 @@
+export const BEGINNER_SYLLABUS_MODULES = [];

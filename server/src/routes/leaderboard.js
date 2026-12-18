@@ -3,10 +3,12 @@ import User from '../models/User.js';
 import Problem from '../models/Problem.js';
 import { ALL_SECTIONS, BATCH_CONFIG } from '../config/batchConfig.js';
 import { requireAuth } from '../middleware/auth.js';
+import { computeProgressSummary } from '../utils/progressSummary.js';
 
 const router = express.Router();
 
-function buildLeaderboard(students, allowedSections, totalProblems) {
+function buildLeaderboard(students, allowedSections, problems) {
+  const totalProblems = problems.length;
   const sectionAgg = new Map();
   for (const sec of allowedSections) {
     sectionAgg.set(sec, {
@@ -23,8 +25,9 @@ function buildLeaderboard(students, allowedSections, totalProblems) {
   const studentRankings = [];
 
   for (const st of students) {
-    const solved = (st.progress || []).filter((p) => p.status === 'solved').length;
-    const review = (st.progress || []).filter((p) => p.status === 'review').length;
+    const summary = computeProgressSummary(problems, st.progress);
+    const solved = summary.solvedCount;
+    const review = summary.reviewCount;
 
     const secEntry = sectionAgg.get(st.section);
     if (secEntry) {
@@ -41,7 +44,7 @@ function buildLeaderboard(students, allowedSections, totalProblems) {
       section: st.section,
       solved,
       review,
-      completionPct: totalProblems ? Math.round((solved / totalProblems) * 100) : 0,
+      completionPct: summary.overallPercentage,
     });
   }
 
@@ -86,17 +89,17 @@ router.get('/', requireAuth, async (req, res) => {
         ? { role: 'student', batch: userBatch }
         : { role: 'student' };
 
-    const [students, totalProblems] = await Promise.all([
+    const [students, problems] = await Promise.all([
       User.find(query).select('regNo name section progress').lean(),
-      Problem.countDocuments(),
+      Problem.find({}).lean(),
     ]);
 
     const allowedSections = scope === 'cohort' ? cohortSections : ALL_SECTIONS;
-    const board = buildLeaderboard(students, allowedSections, totalProblems);
+    const board = buildLeaderboard(students, allowedSections, problems);
 
     res.json({
       scope,
-      totalProblems,
+      totalProblems: problems.length,
       ...board,
     });
   } catch (err) {
@@ -105,4 +108,3 @@ router.get('/', requireAuth, async (req, res) => {
 });
 
 export default router;
-

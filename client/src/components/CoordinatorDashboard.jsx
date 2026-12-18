@@ -124,30 +124,61 @@ export default function CoordinatorDashboard() {
 
       {/* Module Completion + Student Directory */}
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-          <h3 className="font-bold text-base flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            Cohort Completion by Module
-          </h3>
-          <div className="space-y-2.5">
-            {overview.moduleCompletion.map((m) => (
-              <div key={m.module} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium truncate pr-2">
-                    M{m.module}: {m.shortName} ({m.problemCount})
-                  </span>
-                  <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
-                    {m.avgCompletionRate}%
-                  </span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full"
-                    style={{ width: `${m.avgCompletionRate}%` }}
-                  />
-                </div>
+        <div className="lg:col-span-5 space-y-6">
+          {overview.beginnerTopicCompletion && overview.beginnerTopicCompletion.length > 0 && (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 p-5 shadow-sm space-y-3">
+              <h3 className="font-bold text-base flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                Beginner Curriculum by Topic ({overview.totals.beginnerProblems || 50})
+              </h3>
+              <div className="space-y-2.5">
+                {overview.beginnerTopicCompletion.map((t) => (
+                  <div key={t.topic} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium truncate pr-2">
+                        T{t.topic}: {t.shortName} ({t.problemCount})
+                      </span>
+                      <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                        {t.avgCompletionRate}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-600 dark:bg-emerald-500 rounded-full"
+                        style={{ width: `${t.avgCompletionRate}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+          )}
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <h3 className="font-bold text-base flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              Curriculum Completion by Topic ({overview.totals.totalProblems || 100})
+            </h3>
+            <div className="space-y-2.5">
+              {overview.moduleCompletion.map((m) => (
+                <div key={m.module} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium truncate pr-2">
+                      {m.name} ({m.problemCount})
+                    </span>
+                    <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                      {m.avgCompletionRate}%
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full"
+                      style={{ width: `${m.avgCompletionRate}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -208,7 +239,12 @@ export default function CoordinatorDashboard() {
                       <td className="py-2 px-3 whitespace-nowrap">Sec {st.section}</td>
                       <td className="py-2 px-3 whitespace-nowrap">Batch {st.batch}</td>
                       <td className="py-2 px-3 font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                        {st.solved} / {overview.totals.totalProblems}
+                        <div>{st.solved} / {overview.totals.totalProblems}</div>
+                        {st.beginnerTotal > 0 && (
+                          <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                            Beg {st.beginnerSolved}/{st.beginnerTotal} • Adv {st.advancedSolved}/{st.advancedTotal}
+                          </div>
+                        )}
                       </td>
                       <td className="py-2 px-3 font-mono text-amber-600 dark:text-amber-400 whitespace-nowrap">
                         {st.review}

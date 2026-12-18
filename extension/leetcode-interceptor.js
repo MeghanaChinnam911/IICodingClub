@@ -52,11 +52,22 @@
     const root = payload?.data;
     if (!root || typeof root !== 'object') return;
 
-    const sub = root.submissionDetails || root.checkSubmission || root.submissionInfo;
+    const submitInfo = root.submitSolution || root.submitCode;
+    if (submitInfo?.submissionId && /^\d+$/.test(String(submitInfo.submissionId))) {
+      const slug = extractSlugFromPath();
+      if (slug) submittedSlugById.set(String(submitInfo.submissionId), slug);
+    }
+
+    const sub =
+      root.submissionDetails ||
+      root.submissionDetail ||
+      root.checkSubmission ||
+      root.submissionInfo;
     if (sub && typeof sub === 'object') {
+      const statusDisplay = String(sub.statusDisplay || '').trim().toLowerCase();
       const statusOk =
-        Number(sub.statusCode) === 10 &&
-        (!sub.statusDisplay || String(sub.statusDisplay).trim().toLowerCase() === 'accepted');
+        (Number(sub.statusCode) === 10 && (!statusDisplay || statusDisplay === 'accepted')) ||
+        statusDisplay === 'accepted';
 
       if (statusOk && sub.id && /^\d+$/.test(String(sub.id))) {
         const subId = String(sub.id);

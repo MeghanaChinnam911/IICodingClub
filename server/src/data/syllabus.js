@@ -3,1130 +3,367 @@ import { MODULES } from './problems.js';
 export const SYLLABUS_MODULES = [
   {
     module: 1,
-    code: 'MOD-1',
+    code: 'TOPIC-1',
     name: MODULES[0].name,
-    coreTopic: 'Classical Binary Search, Lower Bound & Upper Bound',
-    definition:
-      'Binary Search finds a target or boundary in a sorted list by checking the middle element and discarding half of the remaining items each step.',
-    whyToUse:
-      'Checking elements one by one takes O(N) time, which gets slow for large inputs. Binary Search cuts the search space in half every step, turning 1,000,000 checks into roughly 20 comparisons.',
-    whenToUse: [
-      'The input array is sorted in ascending or descending order.',
-      'You need an exact match, the first index >= target, or the first index > target.',
-      'A yes/no condition flips from False to True at a single split point.',
+    coreTopic: 'Control Flow, Digit Extraction & 2D Matrix Traversal',
+    sectionHeading: 'Core Concepts — Loops, Digit Logic & 2D Arrays',
+    about:
+      'Builds your core problem-solving foundation using loops, conditional branching, arithmetic digit manipulation, and 2D grid traversal without extra helper libraries.',
+    keyPoints: [
+      {
+        title: 'Control Flow & Modulo Conditionals',
+        detail:
+          'Check combined conditions before individual ones (e.g., divisibility by 15 before 3 or 5) and use clean loop invariants to avoid off-by-one boundary errors.',
+      },
+      {
+        title: 'Digit Extraction (% 10 and / 10)',
+        detail:
+          'Peel digits right-to-left using digit = n % 10 and shrink the number with n = floor(n / 10) to reverse numbers, sum digits, or verify palindromes without converting to strings.',
+      },
+      {
+        title: '32-Bit Integer Overflow Guards',
+        detail:
+          'Before computing rev = rev * 10 + digit, verify rev <= (INT_MAX - digit) / 10 so signed 32-bit integers never overflow.',
+      },
+      {
+        title: '2D Array Indexing & Row/Column Traversal',
+        detail:
+          'Access grid[row][col] across R rows and C columns; use outer loops for row-wise sums (wealth) and inner loops to aggregate or compare cells.',
+      },
+      {
+        title: 'Four-Boundary Spiral Traversal',
+        detail:
+          'Maintain top, bottom, left, and right bounds; walk each edge in order and shrink the corresponding bound while checking top <= bottom and left <= right.',
+      },
+      {
+        title: 'In-Place Matrix Transpose & Markers',
+        detail:
+          'Rotate an N×N matrix 90° clockwise by transposing across the main diagonal (swap [r][c] with [c][r]) and reversing each row; reuse row 0 and col 0 as O(1)-space zero markers.',
+      },
     ],
-    applications: [
-      'Looking up keys in database B-tree / sorted index pages',
-      'Locating the first broken commit in software history (git bisect)',
-      'Counting occurrences or finding insertion slots in sorted logs',
-    ],
-    algorithmSteps: [
-      'Set two pointers: low = 0 and high = N - 1.',
-      'While low <= high, compute mid = low + Math.floor((high - low) / 2).',
-      'Compare arr[mid] with the target value.',
-      'If arr[mid] === target, return mid (or save mid and keep shrinking for first/last position).',
-      'If arr[mid] < target, move low = mid + 1; otherwise move high = mid - 1.',
-      'If the loop ends without a match, return -1 (or low as the insertion index).',
-    ],
-    complexity: {
-      scope: 'Classical Binary Search on a sorted array of N elements',
-      best: 'O(1)',
-      average: 'O(log N)',
-      worst: 'O(log N)',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: 'Classical Binary Search',
-      problemLabel: 'Find Target = 18 in Sorted Array',
-      visualType: 'array',
-      inputSummary: 'Array = [2, 4, 7, 10, 14, 18, 21, 25], Target = 18',
-      items: [2, 4, 7, 10, 14, 18, 21, 25],
-      indexStart: 0,
-      finalOutput: 'Target 18 found at index 5.',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 7,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          arrow: { direction: 'none', text: 'Search space spans indices 0 to 7' },
-          stateBadges: [
-            { label: 'low', value: '0' },
-            { label: 'high', value: '7' },
-            { label: 'target', value: '18' },
-          ],
-          explanation:
-            'Start with pointers at both ends of the sorted array: low = 0 and high = 7.',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 7,
-          mid: 3,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3],
-          arrow: { direction: 'right', text: '10 < 18 → Discard left half, move right (low = 4)' },
-          stateBadges: [
-            { label: 'low', value: '0' },
-            { label: 'mid', value: '3' },
-            { label: 'high', value: '7' },
-            { label: 'arr[mid]', value: '10' },
-          ],
-          explanation:
-            'mid = 0 + floor((7 - 0) / 2) = 3. Since arr[3] = 10 < 18, target cannot be in [0..3], so fade the left half and set low = 4.',
-        },
-        {
-          label: 'Step 2',
-          low: 4,
-          high: 7,
-          mid: 5,
-          foundIdx: 5,
-          discardedIndices: [0, 1, 2, 3],
-          arrow: { direction: 'found', text: 'arr[5] === 18 → Target found at index 5!' },
-          stateBadges: [
-            { label: 'low', value: '4' },
-            { label: 'mid', value: '5' },
-            { label: 'high', value: '7' },
-            { label: 'arr[mid]', value: '18' },
-          ],
-          explanation:
-            'mid = 4 + floor((7 - 4) / 2) = 5. arr[5] = 18 matches Target = 18. Highlight index 5 and return 5.',
-        },
-      ],
-    },
   },
   {
     module: 2,
-    code: 'MOD-2',
+    code: 'TOPIC-2',
     name: MODULES[1].name,
-    coreTopic: 'Value-Range Binary Search & Prefix Sum Lookups',
-    definition:
-      'Value-Range Binary Search searches across a range of numbers (like 1 to X) instead of array indices, using a math check at each midpoint.',
-    whyToUse:
-      'Math and counting problems often involve numbers up to 10^9 or 10^18, where checking values one by one times out. Binary search over the numeric range solves them in 30 to 60 steps.',
-    whenToUse: [
-      'Computing integer roots, perfect squares, or staircase row counts without floating-point errors.',
-      'Finding the Kth missing number or Nth digit in a monotonic math sequence.',
-      'Checking how many elements fit within a budget using sorted prefix sums.',
+    coreTopic: 'In-Place Array Partitioning, Kadane’s Algorithm & String Scans',
+    sectionHeading: 'Core Concepts — Arrays & String Patterns',
+    about:
+      "Covers linear-time array transformations and string comparisons in O(1) extra space, focusing on pointer partitioning, running subarray sums, and character-by-character checks.",
+    keyPoints: [
+      {
+        title: 'Slow & Fast Write Pointer',
+        detail:
+          'Keep a write index for kept elements and a read index scanning forward to remove duplicates or shift zeroes in a single O(n) pass.',
+      },
+      {
+        title: 'Dutch National Flag (3-Way Partition)',
+        detail:
+          'Maintain low, mid, and high pointers to partition 0s, 1s, and 2s in one pass; only increment mid when swapping with low (not high, since swapped-in elements from high are unseen).',
+      },
+      {
+        title: "Kadane's Algorithm & Boyer–Moore Voting",
+        detail:
+          'Reset running subarray sum whenever extending the previous prefix drops below starting fresh at nums[i]; cancel non-majority pairs using a candidate + vote counter in O(1) space.',
+      },
+      {
+        title: 'Triple Reversal & Prefix/Suffix Products',
+        detail:
+          'Rotate arrays right by k in O(1) space by reversing [0..n-1], [0..k-1], and [k..n-1]; compute products excluding self via left-prefix and right-suffix passes without division.',
+      },
+      {
+        title: 'Two-End & Vertical String Scans',
+        detail:
+          'Skip non-alphanumeric characters from both ends for palindrome checks and scan character columns across string arrays for longest common prefix.',
+      },
     ],
-    applications: [
-      'Integer square-root math in embedded devices without floating-point units',
-      'Paginating or indexing huge virtual number sequences',
-      'Budget-capped item selection in billing and analytics dashboards',
-    ],
-    algorithmSteps: [
-      'Determine the smallest and largest possible numeric answers [low, high].',
-      'Compute mid = low + Math.floor((high - low) / 2).',
-      'Evaluate a math formula or prefix count at mid (avoiding overflow like mid <= x / mid).',
-      'If mid satisfies the condition, record it as a candidate and test larger or smaller values depending on the goal.',
-      'Stop when low > high and return the saved answer.',
-    ],
-    complexity: {
-      scope: 'Value-Range Binary Search over numeric search range R',
-      best: 'O(1)',
-      average: 'O(log R)',
-      worst: 'O(log R)',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: 'Value-Range Binary Search',
-      problemLabel: 'Compute Integer Square Root: floor(sqrt(20))',
-      visualType: 'array',
-      inputSummary: 'x = 20, Candidate Integer Range = [1 .. 10] (x / 2 = 10)',
-      items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-      indexStart: 1,
-      finalOutput: 'Integer square root of 20 is 4 (4² = 16 <= 20, 5² = 25 > 20).',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 9,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          arrow: { direction: 'none', text: 'Search candidate values 1 through 10' },
-          stateBadges: [
-            { label: 'low val', value: '1' },
-            { label: 'high val', value: '10' },
-            { label: 'best', value: '—' },
-          ],
-          explanation:
-            'Instead of indexing an array, each box holds a candidate answer from 1 to 10 (since sqrt(20) <= 20 / 2).',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 9,
-          mid: 4,
-          foundIdx: null,
-          discardedIndices: [4, 5, 6, 7, 8, 9],
-          arrow: { direction: 'left', text: '5² = 25 > 20 → Too big, move left (high = 4)' },
-          stateBadges: [
-            { label: 'mid val', value: '5' },
-            { label: 'mid²', value: '25 > 20' },
-            { label: 'best', value: '—' },
-          ],
-          explanation:
-            'Test mid value 5: 5 × 5 = 25 exceeds 20, so discard [5..10] and shrink high to 4.',
-        },
-        {
-          label: 'Step 2',
-          low: 0,
-          high: 3,
-          mid: 1,
-          foundIdx: null,
-          discardedIndices: [0, 1, 4, 5, 6, 7, 8, 9],
-          arrow: { direction: 'right', text: '2² = 4 <= 20 → Save best = 2, try larger (low = 3)' },
-          stateBadges: [
-            { label: 'mid val', value: '2' },
-            { label: 'mid²', value: '4 <= 20' },
-            { label: 'best', value: '2' },
-          ],
-          explanation:
-            'Test mid value 2: 2 × 2 = 4 <= 20 is valid! Record best = 2 and move right to check [3..4].',
-        },
-        {
-          label: 'Step 3',
-          low: 2,
-          high: 3,
-          mid: 2,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 4, 5, 6, 7, 8, 9],
-          arrow: { direction: 'right', text: '3² = 9 <= 20 → Save best = 3, try larger (low = 4)' },
-          stateBadges: [
-            { label: 'mid val', value: '3' },
-            { label: 'mid²', value: '9 <= 20' },
-            { label: 'best', value: '3' },
-          ],
-          explanation:
-            'Test mid value 3: 3 × 3 = 9 <= 20 is valid! Update best = 3 and check remaining candidate 4.',
-        },
-        {
-          label: 'Step 4',
-          low: 3,
-          high: 3,
-          mid: 3,
-          foundIdx: 3,
-          discardedIndices: [0, 1, 2, 4, 5, 6, 7, 8, 9],
-          arrow: { direction: 'found', text: '4² = 16 <= 20 → Answer converges to 4!' },
-          stateBadges: [
-            { label: 'mid val', value: '4' },
-            { label: 'mid²', value: '16 <= 20' },
-            { label: 'best', value: '4' },
-          ],
-          explanation:
-            'Test mid value 4: 4 × 4 = 16 <= 20. Save best = 4; next low = 5 crosses high = 4, so return 4.',
-        },
-      ],
-    },
   },
   {
     module: 3,
-    code: 'MOD-3',
+    code: 'TOPIC-3',
     name: MODULES[2].name,
-    coreTopic: '2D Matrix Search & Gradient Peak Finding',
-    definition:
-      'Matrix and Peak Binary Search applies halving to sorted 2D grids (by mapping 1D indices to row/col) and finds local peaks by moving toward larger neighbors.',
-    whyToUse:
-      'Scanning every cell of an M × N grid takes O(M × N) operations. Treating sorted rows as one sequence or following upward slopes cuts search time down to O(log(M · N)) or O(log N).',
-    whenToUse: [
-      'A matrix is strictly sorted row-by-row and can be treated like a flattened 1D array.',
-      'Rows and columns are sorted independently and you need a target or kth smallest value.',
-      'Adjacent array values differ and you need any peak element (greater than its neighbors).',
+    coreTopic: 'Binary Exponentiation, Sieve of Eratosthenes & Base Arithmetic',
+    sectionHeading: 'Core Concepts — Number Theory & Math Shortcuts',
+    about:
+      'Focuses on fast mathematical techniques that turn brute-force O(n) or O(n√n) computations into logarithmic or near-linear solutions.',
+    keyPoints: [
+      {
+        title: 'Binary Exponentiation (O(log n))',
+        detail:
+          'Square the base x *= x and halve the exponent n >>= 1 each iteration, multiplying into the answer whenever the current bit of n is 1; convert negative exponents to 1/x using 64-bit long.',
+      },
+      {
+        title: 'Sieve of Eratosthenes (O(n log log n))',
+        detail:
+          'Maintain a boolean prime array up to n and cross off multiples starting at p * p for every prime p <= sqrt(n).',
+      },
+      {
+        title: 'Bitwise Power Checks & Factor Stripping',
+        detail:
+          'Check powers of two in O(1) with n > 0 && (n & (n - 1)) == 0; repeatedly divide out 2, 3, and 5 to test ugly numbers.',
+      },
+      {
+        title: 'Factorial Trailing Zeroes via Factors of 5',
+        detail:
+          'Trailing zeroes come from (2 × 5) pairs; since 2s always outnumber 5s, sum n/5 + n/25 + n/125 + ... in O(log₅ n) time.',
+      },
+      {
+        title: 'Base Conversions & Digit-Sum Cycles',
+        detail:
+          'Build base-7 and bijective base-26 (Excel columns) via modulo/division loops, and detect repeating squared-digit cycles using fast/slow pointers.',
+      },
     ],
-    applications: [
-      'Detecting local signal peaks in audio waveforms and elevation maps',
-      'Searching sorted spreadsheet ranges and multi-column database tables',
-      'Computing percentiles across distributed sorted data shards',
-    ],
-    algorithmSteps: [
-      'For a row-major sorted M × N matrix, set low = 0 and high = M * N - 1.',
-      'Compute mid = low + Math.floor((high - low) / 2).',
-      'Map 1D index to 2D coordinates: row = Math.floor(mid / N), col = mid % N.',
-      'Compare matrix[row][col] with target and narrow [low, high] as in standard binary search.',
-      'For 1D peak finding, compare nums[mid] with nums[mid + 1] and step toward the higher side.',
-    ],
-    complexity: {
-      scope: 'Flattened 2D Matrix Binary Search (M × N sorted matrix)',
-      best: 'O(1)',
-      average: 'O(log(M · N))',
-      worst: 'O(log(M · N))',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: 'Flattened 2D Matrix Binary Search',
-      problemLabel: 'Search Target = 16 in a 3 × 4 Sorted Matrix',
-      visualType: 'matrix',
-      inputSummary: '3 × 4 Matrix (M = 3, N = 4), Target = 16',
-      rows: [
-        [1, 3, 5, 7],
-        [10, 11, 16, 20],
-        [23, 30, 34, 60],
-      ],
-      cols: 4,
-      finalOutput: 'Target 16 found at row 1, col 2 (flat index 6).',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 11,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          arrow: { direction: 'none', text: 'Flatten 3 × 4 grid into virtual indices 0..11' },
-          stateBadges: [
-            { label: 'low', value: '0 (0,0)' },
-            { label: 'high', value: '11 (2,3)' },
-            { label: 'target', value: '16' },
-          ],
-          explanation:
-            'Because each row starts larger than the previous row ends, indices 0..11 form one sorted sequence.',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 11,
-          mid: 5,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3, 4, 5],
-          arrow: { direction: 'right', text: '11 < 16 → Discard cells 0..5, move right (low = 6)' },
-          stateBadges: [
-            { label: 'mid', value: '5' },
-            { label: '(row, col)', value: '(5/4=1, 5%4=1)' },
-            { label: 'val', value: '11' },
-          ],
-          explanation:
-            'mid = 5 maps to row 1, col 1 (value 11). Since 11 < 16, fade cells 0..5 and set low = 6.',
-        },
-        {
-          label: 'Step 2',
-          low: 6,
-          high: 11,
-          mid: 8,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11],
-          arrow: { direction: 'left', text: '23 > 16 → Discard cells 8..11, move left (high = 7)' },
-          stateBadges: [
-            { label: 'mid', value: '8' },
-            { label: '(row, col)', value: '(8/4=2, 8%4=0)' },
-            { label: 'val', value: '23' },
-          ],
-          explanation:
-            'mid = 8 maps to row 2, col 0 (value 23). Since 23 > 16, fade cells 8..11 and set high = 7.',
-        },
-        {
-          label: 'Step 3',
-          low: 6,
-          high: 7,
-          mid: 6,
-          foundIdx: 6,
-          discardedIndices: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11],
-          arrow: { direction: 'found', text: 'matrix[1][2] === 16 → Target found!' },
-          stateBadges: [
-            { label: 'mid', value: '6' },
-            { label: '(row, col)', value: '(6/4=1, 6%4=2)' },
-            { label: 'val', value: '16' },
-          ],
-          explanation:
-            'mid = 6 maps to row 1, col 2 (value 16). Match found!',
-        },
-      ],
-    },
   },
   {
     module: 4,
-    code: 'MOD-4',
+    code: 'TOPIC-4',
     name: MODULES[3].name,
-    coreTopic: 'Rotated Arrays, Unknown-Size Bounds & Parity Search',
-    definition:
-      'Modified Binary Search adapts halving when a sorted array is rotated at a pivot, has paired duplicates, or hides its length behind an API.',
-    whyToUse:
-      'Rotation or unknown bounds break standard comparisons, yet half of the array remains sorted or predictable. Checking that invariant preserves O(log N) speed instead of dropping to O(N).',
-    whenToUse: [
-      'A sorted array is shifted at an unknown pivot (at least one half around mid is sorted).',
-      'Every number appears twice except one unique element (pair index parity flips after it).',
-      'The array size is unknown and only get(index) is available.',
+    coreTopic: 'Hash Maps, Frequency Tables & Prefix-Hash Lookups',
+    sectionHeading: 'Core Concepts — Hashing & Lookup Tables',
+    about:
+      'Uses hash maps and hash sets for O(1) average-time membership checks, frequency counting, canonical grouping, and subarray sum queries.',
+    keyPoints: [
+      {
+        title: 'Complement Lookup (Two Sum)',
+        detail:
+          'Store value -> index in a map and check if (target - nums[i]) is already present before inserting nums[i], avoiding O(n²) nested loops.',
+      },
+      {
+        title: 'Frequency Arrays & Maps',
+        detail:
+          'Use a 26-slot array for lowercase ASCII strings (anagrams, ransom note, first unique character) or a hash map for general integer counts.',
+      },
+      {
+        title: 'Canonical Keys & Bucket Sort',
+        detail:
+          'Group anagrams by their 26-letter frequency signature; find Top K Frequent elements in O(n) by placing numbers into buckets indexed by frequency.',
+      },
+      {
+        title: 'Sequence Start Detection',
+        detail:
+          'Put numbers in a HashSet and only count upward from x when (x - 1) is absent, keeping Longest Consecutive Sequence O(n) total.',
+      },
+      {
+        title: 'Prefix Sum + Hash Map',
+        detail:
+          'Store prefixSum -> count (seeded with {0: 1}) and add map[prefix - k] at each index to count subarrays summing to k even when negatives exist.',
+      },
     ],
-    applications: [
-      'Searching circular ring buffers and time-rotated server log files',
-      'Querying rate-limited external APIs or stream readers with unknown size',
-      'Detecting missing or unpaired records in sorted ID blocks',
-    ],
-    algorithmSteps: [
-      'Compute mid = low + Math.floor((high - low) / 2) and check if nums[mid] === target.',
-      'Check if the left half is sorted using nums[low] <= nums[mid].',
-      'If left half is sorted, check if target lies in [nums[low], nums[mid]); if yes, search left, else search right.',
-      'Otherwise the right half [mid, high] is sorted; check if target lies in (nums[mid], nums[high]] to pick the side.',
-      'If duplicates cause nums[low] === nums[mid] === nums[high], shrink both ends (low++, high--).',
-    ],
-    complexity: {
-      scope: 'Rotated Sorted Array Binary Search (distinct elements)',
-      best: 'O(1)',
-      average: 'O(log N)',
-      worst: 'O(log N) (O(N) with duplicates)',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: 'Rotated Sorted Array Search',
-      problemLabel: 'Search Target = 4 in Rotated Array (Pivot at index 4)',
-      visualType: 'array',
-      inputSummary: 'nums = [14, 18, 21, 25, 2, 4, 7, 10], Target = 4',
-      items: [14, 18, 21, 25, 2, 4, 7, 10],
-      indexStart: 0,
-      pivotAfterIndex: 3,
-      finalOutput: 'Target 4 found at index 5.',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 7,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          arrow: { direction: 'none', text: 'Sorted segments: [14..25] and [2..10]' },
-          stateBadges: [
-            { label: 'low', value: '0 (14)' },
-            { label: 'high', value: '7 (10)' },
-            { label: 'target', value: '4' },
-          ],
-          explanation:
-            'A sorted array was rotated at index 4 (between 25 and 2). At least one half around any mid is always sorted.',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 7,
-          mid: 3,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3],
-          arrow: { direction: 'right', text: 'Left [14..25] is sorted, 4 ∉ [14, 25) → Move right (low = 4)' },
-          stateBadges: [
-            { label: 'mid', value: '3 (25)' },
-            { label: 'sorted half', value: '[14..25]' },
-            { label: '4 in [14,25)?', value: 'No' },
-          ],
-          explanation:
-            'nums[0] <= nums[3] (14 <= 25), so left half [0..3] is cleanly sorted. Since 4 is not between 14 and 25, discard [0..3].',
-        },
-        {
-          label: 'Step 2',
-          low: 4,
-          high: 7,
-          mid: 5,
-          foundIdx: 5,
-          discardedIndices: [0, 1, 2, 3],
-          arrow: { direction: 'found', text: 'nums[5] === 4 → Target found at index 5!' },
-          stateBadges: [
-            { label: 'low', value: '4 (2)' },
-            { label: 'mid', value: '5 (4)' },
-            { label: 'high', value: '7 (10)' },
-          ],
-          explanation:
-            'Now searching [4..7]. mid = 4 + floor((7 - 4) / 2) = 5. nums[5] = 4 equals Target = 4.',
-        },
-      ],
-    },
   },
   {
     module: 5,
-    code: 'MOD-5',
+    code: 'TOPIC-5',
     name: MODULES[4].name,
-    coreTopic: 'Binary Search on Answer: Rate, Capacity & Time Feasibility',
-    definition:
-      'Binary Search on Answer guesses the output value (like speed, capacity, or time) and runs a linear check to see if that guess finishes the job.',
-    whyToUse:
-      'Problems with ceilings or deadlines rarely have a direct algebraic formula. Because any speed higher than a working speed also works, binary search finds the exact minimum valid answer fast.',
-    whenToUse: [
-      'The problem asks for the "minimum speed, capacity, or time" to finish tasks within a limit.',
-      'Given a guess X, you can test whether X works in a single O(N) pass.',
-      'Feasibility follows a clean False, ..., False, True, ..., True pattern.',
+    coreTopic: 'Sorting Transforms, Classical Binary Search & Rotated Arrays',
+    sectionHeading: 'Core Concepts — Sorting & Binary Search',
+    about:
+      'Covers O(n log n) sorting foundations and halving sorted or monotonic search spaces in O(log n) time across 1D arrays, value ranges, 2D matrices, and rotated arrays.',
+    keyPoints: [
+      {
+        title: 'Classical Binary Search (O(log n))',
+        detail:
+          'Maintain [left, right] with mid = left + (right - left) / 2 to avoid overflow; shrink to [mid + 1, right] or [left, mid - 1] based on target comparison (O(1) space).',
+      },
+      {
+        title: 'Lower & Upper Bound Searches',
+        detail:
+          'When nums[mid] == target, record ans = mid and keep searching left (right = mid - 1) for the first position or right (left = mid + 1) for the last position.',
+      },
+      {
+        title: 'Value-Range & Flattened 2D Search',
+        detail:
+          'Binary search monotonic numeric domains like Sqrt(x) (check mid <= x / mid) and map 1D mid into matrix[mid / C][mid % C] for row-sorted 2D matrices.',
+      },
+      {
+        title: 'Rotated Sorted Array Invariant',
+        detail:
+          'At any mid, either [left..mid] or [mid..right] is strictly sorted; check whether target lies inside the sorted half to discard the other half in O(log n) time.',
+      },
+      {
+        title: 'Sorting Complexity Reference',
+        detail:
+          'Insertion/Bubble/Selection Sort run in O(n²) worst time (O(1) space); Merge Sort guarantees O(n log n) time (O(n) space); Quick Sort averages O(n log n) time (O(log n) stack, O(n²) worst).',
+      },
     ],
-    applications: [
-      'Provisioning minimum server bandwidth or CPU speed to meet SLA deadlines',
-      'Planning delivery truck capacities for daily shipping quotas',
-      'Estimating minimum compute workers needed to finish batch jobs on time',
-    ],
-    algorithmSteps: [
-      'Identify the tightest minimum (low) and maximum (high) possible answer values.',
-      'Write a helper canFinish(mid) that greedily simulates the work in O(N) time.',
-      'Compute mid = low + Math.floor((high - low) / 2) and call canFinish(mid).',
-      'If canFinish(mid) is true, save ans = mid and try smaller values (high = mid - 1).',
-      'If false, discard mid and search larger values (low = mid + 1).',
-    ],
-    complexity: {
-      scope: 'Binary Search on Answer (N items, answer search range R)',
-      best: 'O(N log R)',
-      average: 'O(N log R)',
-      worst: 'O(N log R)',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: 'Binary Search on Rate (Koko Eating Bananas)',
-      problemLabel: 'Minimum Speed k to Eat Piles [3, 6, 7, 11] within h = 8 Hours',
-      visualType: 'capacity',
-      inputSummary: 'piles = [3, 6, 7, 11], Deadline h = 8 hrs, Speed Range = [1 .. 11]',
-      piles: [3, 6, 7, 11],
-      items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-      indexStart: 1,
-      limit: 8,
-      finalOutput: 'Minimum eating speed = 4 bananas/hour (total 8 hours).',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 10,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          pileHours: null,
-          totalHours: null,
-          feasible: null,
-          arrow: { direction: 'none', text: 'Search speed k in [1..11] bananas/hour' },
-          stateBadges: [
-            { label: 'low speed', value: '1' },
-            { label: 'high speed', value: '11' },
-            { label: 'deadline', value: '8 hrs' },
-          ],
-          explanation:
-            'Minimum speed is 1; maximum useful speed is max(piles) = 11 (1 hour per pile).',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 10,
-          mid: 5,
-          foundIdx: null,
-          discardedIndices: [6, 7, 8, 9, 10],
-          pileHours: [1, 1, 2, 2],
-          totalHours: 6,
-          feasible: true,
-          arrow: { direction: 'left', text: '6 hrs <= 8 → Feasible! Save best = 6, try slower (high = 5)' },
-          stateBadges: [
-            { label: 'mid speed', value: '6/hr' },
-            { label: 'total hrs', value: '6 <= 8' },
-            { label: 'best', value: '6' },
-          ],
-          explanation:
-            'At speed 6: ceil(3/6)+ceil(6/6)+ceil(7/6)+ceil(11/6) = 1+1+2+2 = 6 hrs <= 8. Save best = 6 and search slower speeds [1..5].',
-        },
-        {
-          label: 'Step 2',
-          low: 0,
-          high: 4,
-          mid: 2,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 6, 7, 8, 9, 10],
-          pileHours: [1, 2, 3, 4],
-          totalHours: 10,
-          feasible: false,
-          arrow: { direction: 'right', text: '10 hrs > 8 → Too slow! Search faster (low = 4)' },
-          stateBadges: [
-            { label: 'mid speed', value: '3/hr' },
-            { label: 'total hrs', value: '10 > 8' },
-            { label: 'best', value: '6' },
-          ],
-          explanation:
-            'At speed 3: hours = 1+2+3+4 = 10 > 8. Speed 3 (and anything slower) fails, so discard [1..3] and set low = 4.',
-        },
-        {
-          label: 'Step 3',
-          low: 3,
-          high: 4,
-          mid: 3,
-          foundIdx: 3,
-          discardedIndices: [0, 1, 2, 5, 6, 7, 8, 9, 10],
-          pileHours: [1, 2, 2, 3],
-          totalHours: 8,
-          feasible: true,
-          arrow: { direction: 'found', text: '8 hrs <= 8 → Optimal speed = 4 bananas/hour!' },
-          stateBadges: [
-            { label: 'mid speed', value: '4/hr' },
-            { label: 'total hrs', value: '8 <= 8' },
-            { label: 'best', value: '4' },
-          ],
-          explanation:
-            'At speed 4: hours = 1+2+2+3 = 8 <= 8. Update best = 4; high shrinks to 3 and loop stops at 4.',
-        },
-      ],
-    },
   },
   {
     module: 6,
-    code: 'MOD-6',
+    code: 'TOPIC-6',
     name: MODULES[5].name,
-    coreTopic: 'Minimax Allocation & Greedy Partitioning',
-    definition:
-      'Allocation and Partitioning Binary Search solves "minimize the maximum" or "maximize the minimum" problems by checking if items can be split or spaced under a threshold.',
-    whyToUse:
-      'Trying all ways to partition items using recursion or dynamic programming can take O(N^2 · K) or exponential time. Testing a threshold greedily inside binary search runs in O(N log N + N log Range).',
-    whenToUse: [
-      'The problem says "minimize the maximum load" or "maximize the minimum distance".',
-      'Once a threshold mid is fixed, a simple left-to-right greedy check counts groups or placements.',
-      'Order can be sorted (spacing problems) or stays fixed (contiguous array/bouquet splits).',
+    coreTopic: 'Converging Pointers, Sliding Windows & Prefix Balance',
+    sectionHeading: 'Core Concepts — Two Pointers, Windows & Prefix Sums',
+    about:
+      'Uses coordinated array indices and running totals to solve subarray, substring, and sorted-pair problems in O(n) linear time.',
+    keyPoints: [
+      {
+        title: 'Converging Two Pointers',
+        detail:
+          'Move left and right inward on sorted arrays (Two Sum II) or greedy walls (Container With Most Water), eliminating one boundary per step in O(n) time and O(1) space.',
+      },
+      {
+        title: 'Reverse Tail Merge',
+        detail:
+          'Merge two sorted arrays into nums1 backward from index m + n - 1 so unread elements in nums1 are never overwritten.',
+      },
+      {
+        title: 'Fixed-Size Sliding Window',
+        detail:
+          'Slide a window of length k by adding nums[i] and subtracting nums[i - k] in O(1) per step.',
+      },
+      {
+        title: 'Variable-Size Sliding Window',
+        detail:
+          'Expand right to satisfy the condition (or track last-seen indices for unique substrings) and advance left only until the window invariant holds again.',
+      },
+      {
+        title: 'Prefix Balance & Running Minimum',
+        detail:
+          'Check leftSum == totalSum - leftSum - nums[i] for pivot indices and maintain running minPrice for single-pass max stock profit.',
+      },
     ],
-    applications: [
-      'Distributing data shards evenly across storage servers',
-      'Placing wireless routers or sensors to maximize spacing between neighbors',
-      'Allocating fair workloads or packet sizes across network links',
-    ],
-    algorithmSteps: [
-      'Sort the input first if positions can be reordered (like distance problems); keep order if contiguous.',
-      'Set [low, high] to the minimum and maximum possible threshold values.',
-      'Compute mid and run a greedy scan from left to right to count partitions or placed items.',
-      'For minimize-the-maximum: if mid works, save it and search smaller (high = mid - 1).',
-      'For maximize-the-minimum: if mid works, save it and search larger (low = mid + 1).',
-    ],
-    complexity: {
-      scope: 'Sorting + Greedy Partitioning Binary Search (N items, range R)',
-      best: 'O(N log R)',
-      average: 'O(N log N + N log R)',
-      worst: 'O(N log N + N log R)',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: 'Max-Min Greedy Placement (Aggressive Cows)',
-      problemLabel: 'Place m = 3 Balls in Positions [1, 2, 4, 8, 9] Maximizing Minimum Gap',
-      visualType: 'positions',
-      inputSummary: 'Sorted Positions = [1, 2, 4, 8, 9], Balls m = 3, Gap Range = [1 .. 8]',
-      positions: [1, 2, 4, 8, 9],
-      items: [1, 2, 3, 4, 5, 6, 7, 8],
-      indexStart: 1,
-      finalOutput: 'Maximum minimum distance = 3 (balls placed at 1, 4, 8).',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 7,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          placedIndices: [],
-          gaps: [],
-          arrow: { direction: 'none', text: 'Search gap d in [1..8] across sorted positions' },
-          stateBadges: [
-            { label: 'low gap', value: '1' },
-            { label: 'high gap', value: '8' },
-            { label: 'need balls', value: '3' },
-          ],
-          explanation:
-            'Sort positions first. Minimum gap is 1 and maximum gap is 9 - 1 = 8.',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 7,
-          mid: 3,
-          foundIdx: null,
-          discardedIndices: [3, 4, 5, 6, 7],
-          placedIndices: [0, 3],
-          gaps: ['+7'],
-          arrow: { direction: 'left', text: 'Gap 4 places only 2 balls (< 3) → Shrink (high = 3)' },
-          stateBadges: [
-            { label: 'mid gap', value: '4' },
-            { label: 'placed', value: '2 / 3' },
-            { label: 'best gap', value: '—' },
-          ],
-          explanation:
-            'Test gap = 4: place Ball 1 at pos 1, next >= 5 is pos 8. No position >= 12 exists (only 2 balls placed), so gap 4 is too large.',
-        },
-        {
-          label: 'Step 2',
-          low: 0,
-          high: 2,
-          mid: 1,
-          foundIdx: null,
-          discardedIndices: [0, 1, 3, 4, 5, 6, 7],
-          placedIndices: [0, 2, 3],
-          gaps: ['+3', '+4'],
-          arrow: { direction: 'right', text: 'Gap 2 places 3 balls → Save best = 2, try larger (low = 3)' },
-          stateBadges: [
-            { label: 'mid gap', value: '2' },
-            { label: 'placed', value: '3 / 3' },
-            { label: 'best gap', value: '2' },
-          ],
-          explanation:
-            'Test gap = 2: place at 1, 4 (+3 >= 2), and 8 (+4 >= 2). All 3 fit! Save best = 2 and test larger gaps.',
-        },
-        {
-          label: 'Step 3',
-          low: 2,
-          high: 2,
-          mid: 2,
-          foundIdx: 2,
-          discardedIndices: [0, 1, 3, 4, 5, 6, 7],
-          placedIndices: [0, 2, 3],
-          gaps: ['+3', '+4'],
-          arrow: { direction: 'found', text: 'Gap 3 places 3 balls [1, 4, 8] → Optimal gap = 3!' },
-          stateBadges: [
-            { label: 'mid gap', value: '3' },
-            { label: 'placed', value: '3 / 3' },
-            { label: 'best gap', value: '3' },
-          ],
-          explanation:
-            'Test gap = 3: place at 1, 4 (+3 >= 3), and 8 (+4 >= 3). All 3 fit! Loop finishes with best gap = 3.',
-        },
-      ],
-    },
   },
   {
     module: 7,
-    code: 'MOD-7',
+    code: 'TOPIC-7',
     name: MODULES[6].name,
-    coreTopic: 'Prefix Sums, Query Preprocessing & Difference Arrays',
-    definition:
-      'This pattern precomputes cumulative prefix sums, running maximums, or grouped index lists so each query resolves via binary search in O(log N) time.',
-    whyToUse:
-      'Scanning the whole array for every query takes O(Q · N) time and times out on large query batches. Sorting and building prefix structures once reduces per-query work to O(log N).',
-    whenToUse: [
-      'A problem asks Q independent range, budget, or nearest-neighbor queries.',
-      'Weighted random selection requires mapping a random number to cumulative bucket sums.',
-      'Range updates (+V on [L, R]) are paired with binary search on the minimum prefix of queries.',
+    coreTopic: 'Base Cases, Backtracking Trees & 1D/2D Dynamic Programming',
+    sectionHeading: 'Core Concepts — Recursion, Backtracking & Intro DP',
+    about:
+      'Bridges recursive state breakdown with backtracking search trees and memoized/tabulated 1D and 2D Dynamic Programming.',
+    keyPoints: [
+      {
+        title: 'Recursion Base Cases & Memoization',
+        detail:
+          'Define the smallest terminating input first and cache overlapping subproblem results to turn O(2ⁿ) recursion into O(n) time.',
+      },
+      {
+        title: 'Backtracking (Choose → Explore → Unchoose)',
+        detail:
+          'Build subsets using a start index (O(n·2ⁿ)) and permutations using a used[] array (O(n·n!)), copying path[:] on leaf/node visits and popping after recursion returns.',
+      },
+      {
+        title: '1D Dynamic Programming & Rolling Space',
+        detail:
+          'Express transitions like dp[i] = max(dp[i-1], dp[i-2] + nums[i]) (House Robber) and compress the table into two variables for O(n) time, O(1) space.',
+      },
+      {
+        title: '2D Grid Path DP',
+        detail:
+          'Accumulate paths from top and left neighbors (dp[r][c] = dp[r-1][c] + dp[r][c-1]) in O(m·n) time and O(n) rolling-row space.',
+      },
+      {
+        title: 'Immutable Prefix Precomputation',
+        detail:
+          'Precompute pref[i+1] = pref[i] + nums[i] once in O(n) so every range sum query [l, r] answers in O(1).',
+      },
     ],
-    applications: [
-      'Weighted load balancing and ad-impression sampling',
-      'E-commerce "best-rated item under price B" query engines',
-      'Time-series analytics and interval boost scheduling',
-    ],
-    algorithmSteps: [
-      'Preprocess the array: sort items by key, build cumulative prefix sums/maxes, or store index lists per value.',
-      'For range-update problems, record +V at L and -V at R + 1 in a difference array for a candidate prefix of operations.',
-      'For each query, run lower bound or upper bound on the preprocessed array to locate the boundary index.',
-      'Compute the range sum or answer in O(1) using prefix[right] - prefix[left].',
-    ],
-    complexity: {
-      scope: 'Preprocessing + Q Binary Search Queries (N items, Q queries)',
-      best: 'O(N + Q log N)',
-      average: 'O(N log N + Q log N)',
-      worst: 'O(N log N + Q log N)',
-      space: 'O(N)',
-    },
-    visualWalkthrough: {
-      title: 'Prefix Sum + Lower Bound Query',
-      problemLabel: 'Weighted Pick: Find First Bucket with Prefix Sum >= 5',
-      visualType: 'prefix',
-      inputSummary: 'weights = [1, 3, 2, 4] → prefix = [1, 4, 6, 10], Query Target = 5',
-      rawItems: [1, 3, 2, 4],
-      items: [1, 4, 6, 10],
-      indexStart: 0,
-      finalOutput: 'Query target 5 maps to bucket index 2 (cumulative range 5..6).',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 3,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          arrow: { direction: 'none', text: 'Precompute monotonic prefix sums [1, 4, 6, 10]' },
-          stateBadges: [
-            { label: 'target', value: '5' },
-            { label: 'low', value: '0' },
-            { label: 'high', value: '3' },
-          ],
-          explanation:
-            'Each prefix entry stores cumulative weight. Because weights are positive, prefix sums are strictly increasing.',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 3,
-          mid: 1,
-          foundIdx: null,
-          discardedIndices: [0, 1],
-          arrow: { direction: 'right', text: 'prefix[1] = 4 < 5 → Move right (low = 2)' },
-          stateBadges: [
-            { label: 'mid', value: '1' },
-            { label: 'prefix[1]', value: '4 < 5' },
-            { label: 'ans', value: '—' },
-          ],
-          explanation:
-            'Check mid = 1: prefix[1] = 4 is smaller than target 5, so discard indices [0..1] and set low = 2.',
-        },
-        {
-          label: 'Step 2',
-          low: 2,
-          high: 3,
-          mid: 2,
-          foundIdx: 2,
-          discardedIndices: [0, 1, 3],
-          arrow: { direction: 'found', text: 'prefix[2] = 6 >= 5 → Lower bound found at index 2!' },
-          stateBadges: [
-            { label: 'mid', value: '2' },
-            { label: 'prefix[2]', value: '6 >= 5' },
-            { label: 'ans', value: '2' },
-          ],
-          explanation:
-            'Check mid = 2: prefix[2] = 6 >= 5. Save ans = 2; high shrinks to 1 and loop exits with index 2.',
-        },
-      ],
-    },
   },
   {
     module: 8,
-    code: 'MOD-8',
+    code: 'TOPIC-8',
     name: MODULES[7].name,
-    coreTopic: 'Parametric Optimization, 2D Prefix Sums & Real-Valued Search',
-    definition:
-      'Parametric and Continuous Binary Search optimizes bounded thresholds, 2D grid sums, and floating-point values (such as area split lines or water levels).',
-    whyToUse:
-      'Continuous or piecewise-quadratic problems are messy to solve with closed-form algebra and error-prone with floating-point while loops. Running fixed-iteration binary search gives exact precision reliably.',
-    whenToUse: [
-      'The answer is a decimal/float (like water height or horizontal area-splitting line) with 10^-5 tolerance.',
-      'Maximizing a value at an index where adjacent elements differ by at most 1 (arithmetic progression sum).',
-      'Finding the largest square submatrix within a sum limit using a 2D prefix sum grid.',
+    coreTopic: 'Pointer Rewiring, Dummy Nodes & Fast/Slow Cycle Detection',
+    sectionHeading: 'Core Concepts — Linked List Pointer Techniques',
+    about:
+      'Covers safe pointer manipulation on singly linked nodes using sentinel dummy heads, iterative reversal, and two-speed traversal.',
+    keyPoints: [
+      {
+        title: 'Dummy Sentinel Head Node',
+        detail:
+          'Attach a temporary dummy node before head so merging sorted lists, adding numbers, or deleting the first node requires zero special-case head checks.',
+      },
+      {
+        title: '3-Pointer Iterative Reversal',
+        detail:
+          'Store nextTemp = curr.next before setting curr.next = prev, then advance prev = curr and curr = nextTemp in O(n) time and O(1) space.',
+      },
+      {
+        title: 'Slow & Fast Middle Finder',
+        detail:
+          'Advance slow by 1 step and fast by 2 steps while fast && fast.next; when fast finishes, slow sits at the middle node.',
+      },
+      {
+        title: "Floyd's Cycle Detection & Entry",
+        detail:
+          'If slow == fast inside the loop, a cycle exists; reset one pointer to head and move both 1 step at a time to meet at the cycle entry node in O(1) space.',
+      },
+      {
+        title: 'Fixed-Gap Two Pointers',
+        detail:
+          'Place fast n + 1 steps ahead of slow from dummy so slow stops directly before the Nth node from the end.',
+      },
     ],
-    applications: [
-      'CAD geometry slicing and bounding-box area balancing',
-      'Dynamic UI font sizing to fit text inside a fixed screen box',
-      'Image region thresholding and 2D spatial heatmaps',
-    ],
-    algorithmSteps: [
-      'Identify the monotonic parameter (height H, cap value C, or square side K) and its bounds [low, high].',
-      'For floating-point domains, run a fixed loop of 80 to 100 iterations instead of `while (high - low > eps)`.',
-      'Evaluate the cost, area, or 2D prefix sum at mid in O(1) or O(N) time.',
-      'Adjust low or high based on whether mid meets or exceeds the target constraint.',
-    ],
-    complexity: {
-      scope: '1D Parametric / Continuous Binary Search (N items, range R)',
-      best: 'O(N log R)',
-      average: 'O(N log R)',
-      worst: 'O(N log R)',
-      space: 'O(1)',
-    },
-    visualWalkthrough: {
-      title: '2D Prefix Sum + Square Side Search',
-      problemLabel: 'Largest K × K Square in 3 × 3 Grid with Sum <= 4',
-      visualType: 'grid2d',
-      inputSummary: '3 × 3 Grid, Threshold = 4, Candidate Side K in [1 .. 3]',
-      rows: [
-        [1, 1, 3],
-        [1, 1, 1],
-        [3, 1, 1],
-      ],
-      threshold: 4,
-      finalOutput: 'Maximum valid square side length K = 2 (sum = 4 <= 4).',
-      steps: [
-        {
-          label: 'Initial State',
-          squareSize: 1,
-          squareSum: 1,
-          valid: true,
-          arrow: { direction: 'none', text: 'Precompute 2D prefix sums; search K in [1..3]' },
-          stateBadges: [
-            { label: 'low K', value: '1' },
-            { label: 'high K', value: '3' },
-            { label: 'threshold', value: '4' },
-          ],
-          explanation:
-            'Every 1 × 1 cell has sum <= 4 (top-left 1 × 1 sum = 1). Test larger square side lengths using binary search.',
-        },
-        {
-          label: 'Step 1',
-          squareSize: 2,
-          squareSum: 4,
-          valid: true,
-          arrow: { direction: 'right', text: '2 × 2 sum = 4 <= 4 → Valid! Save best = 2, try K = 3' },
-          stateBadges: [
-            { label: 'mid K', value: '2' },
-            { label: 'square sum', value: '4 <= 4' },
-            { label: 'best K', value: '2' },
-          ],
-          explanation:
-            'Test K = 2: top-left 2 × 2 submatrix [1,1 / 1,1] sums to 4 <= 4 in O(1) via 2D prefix sums. Save best = 2 and test K = 3.',
-        },
-        {
-          label: 'Step 2',
-          squareSize: 3,
-          squareSum: 13,
-          valid: false,
-          arrow: { direction: 'left', text: '3 × 3 sum = 13 > 4 → Exceeds threshold, best remains 2!' },
-          stateBadges: [
-            { label: 'mid K', value: '3' },
-            { label: 'square sum', value: '13 > 4' },
-            { label: 'best K', value: '2' },
-          ],
-          explanation:
-            'Test K = 3: the 3 × 3 square sums to 13 > 4. Shrink high = 2; search ends with maximum K = 2.',
-        },
-      ],
-    },
   },
   {
     module: 9,
-    code: 'MOD-9',
+    code: 'TOPIC-9',
     name: MODULES[8].name,
-    coreTopic: 'Number Theory, Inclusion-Exclusion & Ordered-Set Search',
-    definition:
-      'Number Theory and Constraint Binary Search combines binary search with GCD/LCM inclusion-exclusion counting, prime sieves, or ordered sets to handle complex constraints.',
-    whyToUse:
-      'Problems involving divisibility counts, k-th roots, or sliding-window distance gaps cannot be solved by indexing a static array. Combining math counting or dynamic ordered sets restores O(log Range) or O(N log N) speed.',
-    whenToUse: [
-      'Finding the Nth integer divisible by a, b, or c using Inclusion-Exclusion.',
-      'Maintaining a dynamic sorted set inside a window to query lower bound / upper bound.',
-      'Checking prime shifts or counting bounded k-th roots across huge numeric ranges.',
+    coreTopic: 'LIFO Stacks, FIFO Queues & Monotonic Stack Patterns',
+    sectionHeading: 'Core Concepts — Stacks, Queues & Monotonic Order',
+    about:
+      'Focuses on O(1) LIFO/FIFO operations, nested bracket/expression parsing, adapter designs, and monotonic stacks.',
+    keyPoints: [
+      {
+        title: 'LIFO Bracket & Token Matching',
+        detail:
+          'Push opening brackets or nested string states onto a stack and verify the top matches whenever a closing symbol arrives, checking stack.empty() at the end.',
+      },
+      {
+        title: 'Postfix Operand Evaluation (RPN)',
+        detail:
+          'Push numbers onto a stack; on each operator pop right operand b then left operand a, compute (a op b), and push the result back.',
+      },
+      {
+        title: 'Monotonic Decreasing Stack',
+        detail:
+          'Store waiting indices in decreasing value order; whenever a larger/warmer element arrives, pop smaller indices and resolve their wait distance in O(n) amortized time.',
+      },
+      {
+        title: 'Auxiliary Min Stack',
+        detail:
+          'Store (value, minSoFar) pairs on push so push, pop, top, and getMin() all execute in strict O(1) time.',
+      },
+      {
+        title: 'Two-Stack Queue & Queue Rotation',
+        detail:
+          'Use inStack for push and lazily move items to outStack only when outStack is empty for amortized O(1) FIFO operations.',
+      },
     ],
-    applications: [
-      'Scheduling periodic maintenance tasks using LCM collision math',
-      'Real-time anomaly detection via nearest-neighbor sliding windows',
-      'Big-integer arithmetic bounds and cryptographic root checks',
-    ],
-    algorithmSteps: [
-      'Identify the monotonic counting function or dynamic ordered set needed for validation.',
-      'For divisibility counting, compute count(X) via Inclusion-Exclusion using GCD/LCM (guarding against overflow).',
-      'For sliding-window or greedy scheduling, store candidates in a balanced ordered set and binary search for the closest valid neighbor.',
-      'Binary search the answer range [low, high] and narrow bounds until convergence.',
-    ],
-    complexity: {
-      scope: 'Inclusion-Exclusion Binary Search over range R (O(N log N) for ordered-set problems)',
-      best: 'O(log R)',
-      average: 'O(log R)',
-      worst: 'O(log R) (O(N log N) with ordered set)',
-      space: 'O(1) (O(N) with ordered set)',
-    },
-    visualWalkthrough: {
-      title: 'Inclusion-Exclusion Binary Search',
-      problemLabel: 'Find 6th Positive Integer Divisible by 2, 3, or 5',
-      visualType: 'formula',
-      inputSummary: 'n = 6, Divisors: a = 2, b = 3, c = 5, Search Range = [1 .. 12]',
-      items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-      indexStart: 1,
-      finalOutput: '6th divisible integer is 8 (sequence: 2, 3, 4, 5, 6, 8).',
-      steps: [
-        {
-          label: 'Initial State',
-          low: 0,
-          high: 11,
-          mid: null,
-          foundIdx: null,
-          discardedIndices: [],
-          formulaBreakdown: 'count(X) = X/2 + X/3 + X/5 - X/6 - X/10 - X/15 + X/30',
-          arrow: { direction: 'none', text: 'Find smallest X where count(X) >= 6' },
-          stateBadges: [
-            { label: 'target n', value: '6' },
-            { label: 'low', value: '1' },
-            { label: 'high', value: '12' },
-          ],
-          explanation:
-            'Inclusion-Exclusion counts multiples of 2, 3, or 5 up to X without listing them. Because count(X) is monotonic, we can binary search X.',
-        },
-        {
-          label: 'Step 1',
-          low: 0,
-          high: 11,
-          mid: 5,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3, 4, 5],
-          formulaBreakdown: 'count(6) = 3 + 2 + 1 - 1 - 0 - 0 + 0 = 5 (< 6)',
-          arrow: { direction: 'right', text: 'count(6) = 5 < 6 → Move right (low = 7)' },
-          stateBadges: [
-            { label: 'mid X', value: '6' },
-            { label: 'count(6)', value: '5' },
-            { label: 'best', value: '—' },
-          ],
-          explanation:
-            'At X = 6 there are only 5 multiples (2, 3, 4, 5, 6). Discard [1..6] and set low = 7.',
-        },
-        {
-          label: 'Step 2',
-          low: 6,
-          high: 11,
-          mid: 8,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3, 4, 5, 9, 10, 11],
-          formulaBreakdown: 'count(9) = 4 + 3 + 1 - 1 - 0 - 0 + 0 = 7 (>= 6)',
-          arrow: { direction: 'left', text: 'count(9) = 7 >= 6 → Save best = 9, try smaller (high = 8)' },
-          stateBadges: [
-            { label: 'mid X', value: '9' },
-            { label: 'count(9)', value: '7' },
-            { label: 'best', value: '9' },
-          ],
-          explanation:
-            'At X = 9, count(9) = 7 >= 6. Save best = 9, discard [10..12], and test smaller X in [7..8].',
-        },
-        {
-          label: 'Step 3',
-          low: 6,
-          high: 7,
-          mid: 6,
-          foundIdx: null,
-          discardedIndices: [0, 1, 2, 3, 4, 5, 6, 9, 10, 11],
-          formulaBreakdown: 'count(7) = 3 + 2 + 1 - 1 - 0 - 0 + 0 = 5 (< 6)',
-          arrow: { direction: 'right', text: 'count(7) = 5 < 6 → Move right (low = 8)' },
-          stateBadges: [
-            { label: 'mid X', value: '7' },
-            { label: 'count(7)', value: '5' },
-            { label: 'best', value: '9' },
-          ],
-          explanation:
-            'At X = 7, count(7) = 5 < 6, so 7 is too small. Discard 7 and check X = 8.',
-        },
-        {
-          label: 'Step 4',
-          low: 7,
-          high: 7,
-          mid: 7,
-          foundIdx: 7,
-          discardedIndices: [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11],
-          formulaBreakdown: 'count(8) = 4 + 2 + 1 - 1 - 0 - 0 + 0 = 6 (>= 6)',
-          arrow: { direction: 'found', text: 'count(8) = 6 >= 6 → Smallest valid X is 8!' },
-          stateBadges: [
-            { label: 'mid X', value: '8' },
-            { label: 'count(8)', value: '6' },
-            { label: 'best', value: '8' },
-          ],
-          explanation:
-            'At X = 8, count(8) = 6 >= 6. Update best = 8 and return 8.',
-        },
-      ],
-    },
   },
   {
     module: 10,
-    code: 'MOD-10',
+    code: 'TOPIC-10',
     name: MODULES[9].name,
-    coreTopic: 'Multi-Stage Hybrid Search, Medians & Patience Sorting LIS',
-    definition:
-      'Hybrid Binary Search combines binary search with advanced techniques like Patience Sorting for Longest Increasing Subsequence (LIS), median proximity, and reverse greedy scheduling.',
-    whyToUse:
-      'Hard problems hide monotonicity behind geometry, subsequences, or timestamps. Transforming coordinates into squares or maintaining a sorted `tails` array unlocks O(N log N) performance over O(N^2) DP.',
-    whenToUse: [
-      'Computing Longest Increasing Subsequence (LIS) in O(N log N) instead of O(N^2).',
-      'Minimizing L1 distance cost by testing special candidates (like palindromes) near the sorted median.',
-      'Finding the earliest time T to finish tasks by testing T with a backward greedy schedule.',
+    coreTopic: 'Binary Tree DFS Traversals, Level-Order BFS & BST Properties',
+    sectionHeading: 'Core Concepts — Binary Trees & BST Rules',
+    about:
+      'Introduces recursive depth-first traversals, queue-based breadth-first level scans, and Binary Search Tree range invariants.',
+    keyPoints: [
+      {
+        title: 'DFS Traversals (Pre, In, Post-Order)',
+        detail:
+          'Visit every node in O(n) time and O(h) call-stack space (O(log n) balanced, O(n) skewed); inorder visits BST nodes in sorted ascending order.',
+      },
+      {
+        title: 'Bottom-Up Height & Diameter',
+        detail:
+          'Return 1 + max(leftH, rightH) from each subtree while tracking max(leftH + rightH) across all nodes for tree diameter.',
+      },
+      {
+        title: 'Simultaneous Subtree DFS',
+        detail:
+          'Compare two nodes together at each step to check Same Tree or Symmetric Tree (pairing left.left with right.right and left.right with right.left).',
+      },
+      {
+        title: 'Level-Order BFS with Queue Snapshot',
+        detail:
+          'Capture levelSize = queue.size() before popping each layer so nodes are grouped strictly by depth (and the last node gives Right Side View) in O(n) time.',
+      },
+      {
+        title: 'BST Global Range Bounds',
+        detail:
+          'Pass strict (low, high) ancestor bounds down recursion (left gets (low, val), right gets (val, high)) rather than checking only immediate children.',
+      },
     ],
-    applications: [
-      'File diffing tools and DNA sequence alignment (Patience Sorting LIS)',
-      'Geofencing and spatial clustering using square Chebyshev radius',
-      'Deadline-constrained task scheduling and event activation systems',
-    ],
-    algorithmSteps: [
-      'For Patience Sorting LIS: maintain a sorted `tails` array of smallest end-values for each subsequence length.',
-      'For each number x, find the first position in `tails` >= x using lower bound.',
-      'Replace `tails[pos] = x`, or append x if it is larger than all elements in `tails`.',
-      'For scheduling or radius problems: binary search time T or radius R and verify with a single O(N) backward or frequency scan.',
-    ],
-    complexity: {
-      scope: 'Hybrid Binary Search & Patience Sorting LIS (N elements)',
-      best: 'O(N log N)',
-      average: 'O(N log N)',
-      worst: 'O(N log N)',
-      space: 'O(N)',
-    },
-    visualWalkthrough: {
-      title: 'Patience Sorting LIS (Lower Bound on Tails)',
-      problemLabel: 'Find Length of Longest Increasing Subsequence in [10, 9, 2, 5, 3, 7]',
-      visualType: 'lis',
-      inputSummary: 'nums = [10, 9, 2, 5, 3, 7]',
-      items: [10, 9, 2, 5, 3, 7],
-      finalOutput: 'Longest Increasing Subsequence length = 3 (tails.length = 3).',
-      steps: [
-        {
-          label: 'Initial State',
-          currentIdx: null,
-          tails: [],
-          replacedIdx: null,
-          appendedIdx: null,
-          arrow: { direction: 'none', text: 'Start with empty sorted tails array []' },
-          stateBadges: [
-            { label: 'tails', value: '[]' },
-            { label: 'LIS len', value: '0' },
-          ],
-          explanation:
-            'tails[k] stores the smallest possible ending value of an increasing subsequence of length k + 1.',
-        },
-        {
-          label: 'Step 1 (x = 10)',
-          currentIdx: 0,
-          tails: [10],
-          replacedIdx: null,
-          appendedIdx: 0,
-          arrow: { direction: 'right', text: '10 > all tails → Append 10' },
-          stateBadges: [
-            { label: 'x', value: '10' },
-            { label: 'tails', value: '[10]' },
-            { label: 'LIS len', value: '1' },
-          ],
-          explanation:
-            'tails is empty, so append 10. Best subsequence of length 1 ends with 10.',
-        },
-        {
-          label: 'Step 2 (x = 9)',
-          currentIdx: 1,
-          tails: [9],
-          replacedIdx: 0,
-          appendedIdx: null,
-          arrow: { direction: 'left', text: 'Lower bound in [10] is idx 0 → Replace 10 with 9' },
-          stateBadges: [
-            { label: 'x', value: '9' },
-            { label: 'tails', value: '[9]' },
-            { label: 'LIS len', value: '1' },
-          ],
-          explanation:
-            'Binary search finds tails[0] = 10 >= 9. Replace 10 with 9 so future larger numbers extend more easily.',
-        },
-        {
-          label: 'Step 3 (x = 2)',
-          currentIdx: 2,
-          tails: [2],
-          replacedIdx: 0,
-          appendedIdx: null,
-          arrow: { direction: 'left', text: 'Lower bound in [9] is idx 0 → Replace 9 with 2' },
-          stateBadges: [
-            { label: 'x', value: '2' },
-            { label: 'tails', value: '[2]' },
-            { label: 'LIS len', value: '1' },
-          ],
-          explanation:
-            'Binary search finds tails[0] = 9 >= 2. Replace 9 with 2.',
-        },
-        {
-          label: 'Step 4 (x = 5)',
-          currentIdx: 3,
-          tails: [2, 5],
-          replacedIdx: null,
-          appendedIdx: 1,
-          arrow: { direction: 'right', text: '5 > 2 → Append 5 (extends length to 2)' },
-          stateBadges: [
-            { label: 'x', value: '5' },
-            { label: 'tails', value: '[2, 5]' },
-            { label: 'LIS len', value: '2' },
-          ],
-          explanation:
-            '5 is larger than every value in [2], so append it. Now an increasing subsequence of length 2 exists ([2, 5]).',
-        },
-        {
-          label: 'Step 5 (x = 3)',
-          currentIdx: 4,
-          tails: [2, 3],
-          replacedIdx: 1,
-          appendedIdx: null,
-          arrow: { direction: 'left', text: 'Lower bound in [2, 5] is idx 1 → Replace 5 with 3' },
-          stateBadges: [
-            { label: 'x', value: '3' },
-            { label: 'tails', value: '[2, 3]' },
-            { label: 'LIS len', value: '2' },
-          ],
-          explanation:
-            'Binary search finds first tail >= 3 at index 1 (value 5). Replace 5 with 3 to tighten the length-2 tail.',
-        },
-        {
-          label: 'Step 6 (x = 7)',
-          currentIdx: 5,
-          tails: [2, 3, 7],
-          replacedIdx: null,
-          appendedIdx: 2,
-          arrow: { direction: 'found', text: '7 > 3 → Append 7! Final LIS length = 3' },
-          stateBadges: [
-            { label: 'x', value: '7' },
-            { label: 'tails', value: '[2, 3, 7]' },
-            { label: 'LIS len', value: '3' },
-          ],
-          explanation:
-            '7 > 3, so append 7. tails has length 3 ([2, 3, 7]), giving the final LIS length of 3.',
-        },
-      ],
-    },
   },
 ];

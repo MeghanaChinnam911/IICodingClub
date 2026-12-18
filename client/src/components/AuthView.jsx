@@ -103,7 +103,7 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
         <div className="lg:col-span-7 space-y-6">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
             <Sparkles className="w-3.5 h-3.5" />
-            10 Learning Modules • 104 LeetCode Problems
+            10 DSA Topics • 100 LeetCode Problems
           </div>
 
           <div className="space-y-3">
@@ -111,7 +111,7 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
               Structured DSA Practice for Every Vignan Student
             </h2>
             <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
-              Follow the official Vignan Coding Club curriculum, study core algorithmic concepts across 10 structured modules, launch curated LeetCode problems directly, and track your mastery alongside peers.
+              Follow the official Vignan Coding Club curriculum, study core algorithmic concepts across 10 structured topics, launch curated LeetCode problems directly, and track your mastery alongside peers.
             </p>
           </div>
 
@@ -119,9 +119,9 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-start gap-3 shadow-sm">
               <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold text-slate-900 dark:text-white">104 Curated Problems</p>
+                <p className="font-bold text-slate-900 dark:text-white">100 Curated Problems</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Categorized across 10 progressive modules with direct LeetCode navigation.
+                  Categorized across 10 progressive topics with direct LeetCode navigation.
                 </p>
               </div>
             </div>

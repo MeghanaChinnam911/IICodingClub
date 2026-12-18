@@ -12,7 +12,7 @@ import { apiRequest } from '../utils/api';
 
 export default function CoordinatorStudentLeetCodeManager({
   students = [],
-  totalProblems = 104,
+  totalProblems = 100,
   preselectedStudentId = null,
   onStudentUpdated,
 }) {

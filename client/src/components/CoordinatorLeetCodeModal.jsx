@@ -72,7 +72,7 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
         </div>
 
         <p className="vcc-text-primary text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          Enter your public LeetCode username to automatically track and sync your own 104-problem DSA progress. Your progress stays completely separate from student analytics, and no LeetCode password or Chrome extension is required.
+          Enter your public LeetCode username to automatically track and sync your own 100-problem DSA progress. Your progress stays completely separate from student analytics, and no LeetCode password or Chrome extension is required.
         </p>
 
         {error && (

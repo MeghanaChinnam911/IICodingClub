@@ -109,7 +109,7 @@ export default function ProfileView({
     setProfilePicture(user?.profilePicture || '');
   }, [user, isEditing]);
 
-  const totalProblems = summary?.totalProblems ?? 104;
+  const totalProblems = summary?.totalProblems ?? 100;
   const solvedCount = summary?.solvedCount ?? user?.progressCount?.solved ?? 0;
   const reviewCount = summary?.reviewCount ?? user?.progressCount?.review ?? 0;
   const notStartedCount =
@@ -293,7 +293,11 @@ export default function ProfileView({
           <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
             {solvedCount}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Verified Accepted</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {summary?.beginner && summary.beginner.totalProblems > 0
+              ? `Beg ${summary.beginner.solvedCount}/${summary.beginner.totalProblems} • Adv ${summary.advanced?.solvedCount ?? 0}/${summary.advanced?.totalProblems ?? 100}`
+              : 'Verified Accepted'}
+          </div>
         </div>
         <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-orange-200 dark:border-orange-900/60 p-4 shadow-sm">
           <div className="text-xs text-orange-700 dark:text-orange-400">Need Review</div>

@@ -3,8 +3,10 @@ import User from '../models/User.js';
 import Problem from '../models/Problem.js';
 import { ALL_SECTIONS, BATCH_CONFIG, getBatchForSection } from '../config/batchConfig.js';
 import { MODULES } from '../data/problems.js';
+import { BEGINNER_TOPICS } from '../data/beginnerCurriculum.js';
 import { requireAuth, requireCoordinator } from '../middleware/auth.js';
 import { assignLeetCodeUsernameAndSync } from '../services/leetcodeService.js';
+import { computeProgressSummary } from '../utils/progressSummary.js';
 import {
   generateCsvBuffer,
   generateXlsxBuffer,
@@ -22,14 +24,21 @@ router.get('/overview', async (_req, res) => {
       Problem.find({}).lean(),
     ]);
 
+    const beginnerProblems = problems.filter((p) => p.curriculum === 'beginner');
+    const advancedProblems = problems.filter((p) => p.curriculum !== 'beginner');
     const totalProblems = problems.length;
-    const problemModuleMap = new Map(problems.map((p) => [p.lcNumber, p.module]));
 
-    const modTotals = new Map();
-    for (const p of problems) {
-      modTotals.set(p.module, (modTotals.get(p.module) || 0) + 1);
+    const advModTotals = new Map();
+    for (const p of advancedProblems) {
+      advModTotals.set(p.module, (advModTotals.get(p.module) || 0) + 1);
     }
-    const modSolvedCounts = new Map();
+    const advModSolvedCounts = new Map();
+
+    const begTopicTotals = new Map();
+    for (const p of beginnerProblems) {
+      begTopicTotals.set(p.module, (begTopicTotals.get(p.module) || 0) + 1);
+    }
+    const begTopicSolvedCounts = new Map();
 
     const sectionStats = new Map();
     for (const sec of ALL_SECTIONS) {
@@ -50,20 +59,22 @@ router.get('/overview', async (_req, res) => {
     };
 
     let grandSolved = 0;
+    const studentSummaries = new Map();
 
     for (const st of students) {
-      let solved = 0;
-      let review = 0;
-      for (const p of st.progress || []) {
-        if (p.status === 'solved') {
-          solved += 1;
-          const modId = problemModuleMap.get(p.lcNumber);
-          if (modId) modSolvedCounts.set(modId, (modSolvedCounts.get(modId) || 0) + 1);
-        } else if (p.status === 'review') {
-          review += 1;
-        }
-      }
+      const summary = computeProgressSummary(problems, st.progress, st.leetcodeSync);
+      studentSummaries.set(String(st._id), summary);
+
+      const solved = summary.solvedCount;
+      const review = summary.reviewCount;
       grandSolved += solved;
+
+      for (const m of summary.advanced?.modules || []) {
+        advModSolvedCounts.set(m.module, (advModSolvedCounts.get(m.module) || 0) + m.solved);
+      }
+      for (const t of summary.beginner?.topics || []) {
+        begTopicSolvedCounts.set(t.topic, (begTopicSolvedCounts.get(t.topic) || 0) + t.solved);
+      }
 
       const secEntry = sectionStats.get(st.section);
       if (secEntry) {
@@ -97,10 +108,23 @@ router.get('/overview', async (_req, res) => {
           : 0,
     }));
 
+    const beginnerTopicCompletion = BEGINNER_TOPICS.map((t) => {
+      const countInTopic = begTopicTotals.get(t.id) || 0;
+      const denom = students.length * countInTopic;
+      const solved = begTopicSolvedCounts.get(t.id) || 0;
+      return {
+        topic: t.id,
+        name: t.name,
+        shortName: t.shortName,
+        problemCount: countInTopic,
+        avgCompletionRate: denom ? Number(((solved / denom) * 100).toFixed(1)) : 0,
+      };
+    });
+
     const moduleCompletion = MODULES.map((m) => {
-      const countInMod = modTotals.get(m.id) || 0;
+      const countInMod = advModTotals.get(m.id) || 0;
       const denom = students.length * countInMod;
-      const solved = modSolvedCounts.get(m.id) || 0;
+      const solved = advModSolvedCounts.get(m.id) || 0;
       return {
         module: m.id,
         name: m.name,
@@ -112,9 +136,10 @@ router.get('/overview', async (_req, res) => {
 
     const studentDirectory = students
       .map((s) => {
-        const solved = (s.progress || []).filter((p) => p.status === 'solved').length;
-        const review = (s.progress || []).filter((p) => p.status === 'review').length;
-        const notStarted = Math.max(0, totalProblems - solved - review);
+        const summary = studentSummaries.get(String(s._id));
+        const solved = summary?.solvedCount ?? 0;
+        const review = summary?.reviewCount ?? 0;
+        const notStarted = summary?.notStartedCount ?? Math.max(0, totalProblems - solved - review);
         return {
           id: s._id,
           regNo: s.regNo,
@@ -133,7 +158,11 @@ router.get('/overview', async (_req, res) => {
           solved,
           review,
           notStarted,
-          completionPct: totalProblems ? Math.round((solved / totalProblems) * 100) : 0,
+          completionPct: summary?.overallPercentage ?? 0,
+          beginnerSolved: summary?.beginner?.solvedCount ?? 0,
+          beginnerTotal: summary?.beginner?.totalProblems ?? beginnerProblems.length,
+          advancedSolved: summary?.advanced?.solvedCount ?? 0,
+          advancedTotal: summary?.advanced?.totalProblems ?? advancedProblems.length,
         };
       })
       .sort((a, b) => b.solved - a.solved || a.regNo.localeCompare(b.regNo));
@@ -143,6 +172,8 @@ router.get('/overview', async (_req, res) => {
         programCapacity: 325,
         registeredStudents: students.length,
         totalProblems,
+        beginnerProblems: beginnerProblems.length,
+        advancedProblems: advancedProblems.length,
         overallCompletionRate:
           students.length && totalProblems
             ? Number(((grandSolved / (students.length * totalProblems)) * 100).toFixed(1))
@@ -150,6 +181,7 @@ router.get('/overview', async (_req, res) => {
       },
       batches,
       sections,
+      beginnerTopicCompletion,
       moduleCompletion,
       studentDirectory,
     });
@@ -180,7 +212,7 @@ router.patch('/students/:studentId/leetcode', async (req, res) => {
 
     const updated = assignRes.user;
     const summary = assignRes.syncResult?.summary;
-    const totalProblems = summary?.totalProblems ?? 104;
+    const totalProblems = summary?.totalProblems ?? (await Problem.countDocuments());
     const solved =
       summary?.solvedCount ??
       (updated.progress || []).filter((p) => p.status === 'solved').length;
@@ -206,6 +238,10 @@ router.patch('/students/:studentId/leetcode', async (req, res) => {
         review,
         notStarted: Math.max(0, totalProblems - solved - review),
         completionPct: totalProblems ? Math.round((solved / totalProblems) * 100) : 0,
+        beginnerSolved: summary?.beginner?.solvedCount ?? 0,
+        beginnerTotal: summary?.beginner?.totalProblems ?? 0,
+        advancedSolved: summary?.advanced?.solvedCount ?? 0,
+        advancedTotal: summary?.advanced?.totalProblems ?? 100,
       },
     });
   } catch (err) {
@@ -236,7 +272,7 @@ function getSubmissionStatusLabel(user) {
   return 'Connected / Ready';
 }
 
-function buildFilteredReportData(users, totalProblems, queryParams = {}) {
+function buildFilteredReportData(users, problems, queryParams = {}) {
   const {
     startDate = '',
     endDate = '',
@@ -246,6 +282,7 @@ function buildFilteredReportData(users, totalProblems, queryParams = {}) {
     submissionStatus = 'all',
   } = queryParams;
 
+  const totalProblems = problems.length;
   const startMs = startDate ? new Date(`${startDate}T00:00:00.000Z`).getTime() : null;
   const endMs = endDate ? new Date(`${endDate}T23:59:59.999Z`).getTime() : null;
 
@@ -266,12 +303,11 @@ function buildFilteredReportData(users, totalProblems, queryParams = {}) {
       if (Number.isNaN(createdMs) || createdMs > endMs) continue;
     }
 
-    const solvedCount = (u.progress || []).filter((p) => p.status === 'solved').length;
-    const reviewCount = (u.progress || []).filter((p) => p.status === 'review').length;
-    const notStartedCount = Math.max(0, totalProblems - solvedCount - reviewCount);
-    const completionPct = totalProblems
-      ? Math.round((solvedCount / totalProblems) * 100)
-      : 0;
+    const summary = computeProgressSummary(problems, u.progress, u.leetcodeSync);
+    const solvedCount = summary.solvedCount;
+    const reviewCount = summary.reviewCount;
+    const notStartedCount = summary.notStartedCount;
+    const completionPct = summary.overallPercentage;
 
     if (problemStatus === 'solved_any' && solvedCount === 0) continue;
     if (problemStatus === 'has_review' && reviewCount === 0) continue;
@@ -329,17 +365,17 @@ function buildFilteredReportData(users, totalProblems, queryParams = {}) {
 
 router.get('/reports', async (req, res) => {
   try {
-    const [students, totalProblems] = await Promise.all([
+    const [students, problems] = await Promise.all([
       User.find({ role: 'student' }).select('-passwordHash -profilePicture').lean(),
-      Problem.countDocuments(),
+      Problem.find({}).lean(),
     ]);
 
-    const { records, filterSummary } = buildFilteredReportData(students, totalProblems, req.query);
+    const { records, filterSummary } = buildFilteredReportData(students, problems, req.query);
 
     res.json({
       totalMembers: students.length,
       matchingCount: records.length,
-      totalProblems,
+      totalProblems: problems.length,
       filterSummary,
       records,
     });
@@ -355,12 +391,12 @@ router.get('/reports/download', async (req, res) => {
       return res.status(400).json({ error: 'Supported report formats are csv, xlsx, and pdf.' });
     }
 
-    const [students, totalProblems] = await Promise.all([
+    const [students, problems] = await Promise.all([
       User.find({ role: 'student' }).select('-passwordHash -profilePicture').lean(),
-      Problem.countDocuments(),
+      Problem.find({}).lean(),
     ]);
 
-    const { records, filterSummary } = buildFilteredReportData(students, totalProblems, req.query);
+    const { records, filterSummary } = buildFilteredReportData(students, problems, req.query);
     const dateStamp = new Date().toISOString().slice(0, 10);
 
     const headers = [

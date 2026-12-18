@@ -109,7 +109,7 @@ export default function ProfileView({
     setProfilePicture(user?.profilePicture || '');
   }, [user, isEditing]);
 
-  const totalProblems = summary?.totalProblems ?? 154;
+  const totalProblems = summary?.totalProblems ?? 100;
   const solvedCount = summary?.solvedCount ?? user?.progressCount?.solved ?? 0;
   const reviewCount = summary?.reviewCount ?? user?.progressCount?.review ?? 0;
   const notStartedCount =
@@ -294,8 +294,8 @@ export default function ProfileView({
             {solvedCount}
           </div>
           <div className="text-[11px] text-slate-500 mt-0.5">
-            {summary?.beginner
-              ? `Beg ${summary.beginner.solvedCount}/${summary.beginner.totalProblems} • Adv ${summary.advanced?.solvedCount ?? 0}/${summary.advanced?.totalProblems ?? 104}`
+            {summary?.beginner && summary.beginner.totalProblems > 0
+              ? `Beg ${summary.beginner.solvedCount}/${summary.beginner.totalProblems} • Adv ${summary.advanced?.solvedCount ?? 0}/${summary.advanced?.totalProblems ?? 100}`
               : 'Verified Accepted'}
           </div>
         </div>

@@ -97,17 +97,38 @@ export async function ensureSeeded({ force = false } = {}) {
   await migrateProblemSchemaAndIndexes();
 
   const allCurriculumEntries = [...BEGINNER_PROBLEMS, ...PROBLEMS];
-  const [existingBeginner, existingAdvanced] = await Promise.all([
-    Problem.countDocuments({ curriculum: 'beginner' }),
-    Problem.countDocuments({ curriculum: 'advanced' }),
-  ]);
+  const validEntryKeys = allCurriculumEntries.map((p) => p.entryKey);
+
+  // Remove any obsolete coding questions not in the current curriculum while preserving User progress
+  const deleteRes = await Problem.deleteMany({
+    entryKey: { $nin: validEntryKeys },
+  });
+
+  const existingDocs = await Problem.find({})
+    .select('entryKey order module moduleName subtopic subtopicOrder title difficulty')
+    .lean();
+
+  const existingByKey = new Map(existingDocs.map((d) => [d.entryKey, d]));
+  const needsSync =
+    force ||
+    deleteRes.deletedCount > 0 ||
+    existingDocs.length !== allCurriculumEntries.length ||
+    allCurriculumEntries.some((p) => {
+      const cur = existingByKey.get(p.entryKey);
+      return (
+        !cur ||
+        cur.order !== p.order ||
+        cur.module !== p.module ||
+        cur.moduleName !== p.moduleName ||
+        cur.subtopic !== p.subtopic ||
+        cur.subtopicOrder !== p.subtopicOrder ||
+        cur.title !== p.title ||
+        cur.difficulty !== p.difficulty
+      );
+    });
 
   let seededProblems = false;
-  if (
-    force ||
-    existingBeginner !== BEGINNER_PROBLEMS.length ||
-    existingAdvanced !== PROBLEMS.length
-  ) {
+  if (needsSync && allCurriculumEntries.length > 0) {
     await Problem.bulkWrite(
       allCurriculumEntries.map((p) => ({
         updateOne: {

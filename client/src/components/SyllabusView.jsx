@@ -1,22 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
-  Lightbulb,
   CheckCircle2,
   Circle,
   Clock,
   Compass,
-  Layers,
-  ListOrdered,
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  PlayCircle,
-  Gauge,
   AlertTriangle,
 } from 'lucide-react';
 import { apiRequest } from '../utils/api';
-import VisualWalkthrough from './VisualWalkthrough';
 import {
   getStatusMeta,
   normalizeClientStatus,
@@ -46,20 +40,23 @@ function StatusIcon({ statusKey }) {
 export default function SyllabusView({ problems = [], onOpenProblem }) {
   const [syllabus, setSyllabus] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [moduleFilter, setModuleFilter] = useState('all');
   const [expandedProblems, setExpandedProblems] = useState({ 1: true });
-  const [expandedWalkthrough, setExpandedWalkthrough] = useState({});
   const [problemStatusFilter, setProblemStatusFilter] = useState({});
   const [problemDifficultyFilter, setProblemDifficultyFilter] = useState({});
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError('');
     apiRequest('/syllabus')
       .then((res) => {
         if (active) setSyllabus(res.syllabus || []);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load syllabus.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -78,10 +75,6 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
     setExpandedProblems((prev) => ({ ...prev, [modId]: !prev[modId] }));
   }
 
-  function toggleWalkthrough(modId) {
-    setExpandedWalkthrough((prev) => ({ ...prev, [modId]: !prev[modId] }));
-  }
-
   const visibleModules = syllabus.filter(
     (m) => moduleFilter === 'all' || m.module === Number(moduleFilter)
   );
@@ -93,23 +86,23 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
         <div className="space-y-1">
           <h2 className="vcc-heading-main text-lg sm:text-xl font-bold flex items-center gap-2">
             <Compass className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-            Beginner to Advanced Level DSA Syllabus
+            DSA Curriculum Syllabus
           </h2>
           <p className="vcc-text-secondary text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Quick, concise explanations, complexity summaries, interactive visual algorithm walkthroughs, and automatically tracked LeetCode practice across all {syllabus.length || 18} modules.
+            Clear topic overviews and automatically tracked LeetCode practice across all {syllabus.length || 10} topics.
           </p>
         </div>
 
         <select
           value={moduleFilter}
           onChange={(e) => setModuleFilter(e.target.value)}
-          aria-label="Select syllabus module"
+          aria-label="Select syllabus topic"
           className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500 self-start md:self-center"
         >
-          <option value="all">All {syllabus.length || 18} Modules</option>
+          <option value="all">All {syllabus.length || 10} Topics</option>
           {syllabus.map((m) => (
             <option key={m.module} value={String(m.module)}>
-              Module {m.module}: {m.name}
+              {m.name}
             </option>
           ))}
         </select>
@@ -117,7 +110,11 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
 
       {loading ? (
         <div className="py-12 text-center text-sm text-slate-500">
-          Loading syllabus &amp; theoretical resources...
+          Loading syllabus &amp; topic resources...
+        </div>
+      ) : error ? (
+        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-rose-200 dark:border-rose-900/60 p-6 text-center text-xs sm:text-sm text-rose-600 dark:text-rose-400">
+          {error}
         </div>
       ) : (
         <div className="space-y-5">
@@ -129,7 +126,6 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
 
             const stats = computeClientModuleStats(mergedProblems);
             const showProblems = !!expandedProblems[mod.module];
-            const showWalkthrough = !!expandedWalkthrough[mod.module];
             const activeStatusFilter = problemStatusFilter[mod.module] || 'all';
             const activeDifficultyFilter = problemDifficultyFilter[mod.module] || 'all';
 
@@ -144,165 +140,65 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
               return true;
             });
 
-            const complexity = mod.complexity || {};
+            const aboutText = mod.about || mod.definition || '';
+            const keyPoints = mod.keyPoints || [];
+            const sectionHeading = mod.sectionHeading || mod.coreTopic || mod.name;
 
             return (
               <section
                 key={mod.module}
                 className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5"
               >
-                {/* 1. Module Number & Title + Core Topic */}
+                {/* 1. Topic Heading */}
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-4 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                      Module {mod.module}
-                    </span>
-                    <span className="vcc-text-secondary text-xs font-medium text-slate-500 dark:text-slate-400">
-                      {mod.coreTopic}
-                    </span>
-                  </div>
                   <h3 className="vcc-heading-module text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                     {mod.name}
                   </h3>
+                  {mod.coreTopic && (
+                    <div className="vcc-text-secondary text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                      {mod.coreTopic}
+                    </div>
+                  )}
                 </div>
 
-                {/* 2. Time and Space Complexity Summary */}
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-4 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="vcc-heading-section text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Gauge className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                      Time &amp; Space Complexity
-                    </h4>
-                    {complexity.scope && (
-                      <span className="vcc-text-secondary text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Scope: {complexity.scope}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
-                      <div className="vcc-text-secondary text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Best Case Time
-                      </div>
-                      <div className="vcc-text-primary font-mono text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                        {complexity.best || complexity.time}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
-                      <div className="vcc-text-secondary text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Average Case Time
-                      </div>
-                      <div className="vcc-text-primary font-mono text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                        {complexity.average || complexity.time}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
-                      <div className="vcc-text-secondary text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Worst Case Time
-                      </div>
-                      <div className="vcc-text-primary font-mono text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                        {complexity.worst || complexity.time}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
-                      <div className="vcc-text-secondary text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Space Complexity
-                      </div>
-                      <div className="vcc-text-primary font-mono text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                        {complexity.space}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Definition and Why to Use */}
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-4 space-y-1.5">
+                {/* 2. Topic Theory & Key Main Points */}
+                {(aboutText || keyPoints.length > 0) && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-4 space-y-3">
                     <h4 className="vcc-heading-section text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-indigo-400 flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" /> Definition
+                      <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      {sectionHeading}
                     </h4>
-                    <p className="vcc-text-primary text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {mod.definition}
-                    </p>
-                  </div>
 
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-4 space-y-1.5">
-                    <h4 className="vcc-heading-section text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-amber-400 flex items-center gap-1.5">
-                      <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Why to Use
-                    </h4>
-                    <p className="vcc-text-primary text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {mod.whyToUse}
-                    </p>
-                  </div>
-                </div>
+                    {aboutText && (
+                      <p className="vcc-text-primary text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {aboutText}
+                      </p>
+                    )}
 
-                {/* 4. When to Use and Applications */}
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-                    <h4 className="vcc-heading-section text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-emerald-400 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> When to Use
-                    </h4>
-                    <ul className="vcc-text-primary space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc pl-4">
-                      {mod.whenToUse.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-                    <h4 className="vcc-heading-section text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-blue-400 flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" /> Applications
-                    </h4>
-                    <ul className="vcc-text-primary space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc pl-4">
-                      {mod.applications.map((item, idx) => (
-                        <li key={idx}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* 5. Basic Algorithm & Approach */}
-                <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-2.5">
-                  <h4 className="vcc-heading-section text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-indigo-300 flex items-center gap-1.5">
-                    <ListOrdered className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Basic Algorithm &amp; Approach
-                  </h4>
-                  <ol className="vcc-text-primary space-y-1.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 list-decimal pl-5">
-                    {mod.algorithmSteps.map((step, idx) => (
-                      <li key={idx} className="leading-relaxed">
-                        {step}
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-
-                {/* 6. Interactive Visual Algorithm Walkthrough (Collapsed by Default) */}
-                {mod.visualWalkthrough && (
-                  <div>
-                    <button
-                      type="button"
-                      aria-expanded={showWalkthrough}
-                      onClick={() => toggleWalkthrough(mod.module)}
-                      className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/20 hover:bg-indigo-50 dark:hover:bg-indigo-950/35 text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 transition cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <PlayCircle className="w-4 h-4" />
-                        Visual Algorithm Walkthrough
-                      </span>
-                      {showWalkthrough ? (
-                        <ChevronUp className="w-4 h-4" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
-                      )}
-                    </button>
-
-                    {showWalkthrough && (
-                      <VisualWalkthrough walkthrough={mod.visualWalkthrough} />
+                    {keyPoints.length > 0 && (
+                      <ul className="space-y-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+                        {keyPoints.map((pt, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                          >
+                            <span className="text-indigo-600 dark:text-indigo-400 font-bold mt-0.5 shrink-0">
+                              •
+                            </span>
+                            <span>
+                              <strong className="font-semibold text-slate-900 dark:text-white">
+                                {pt.title}:
+                              </strong>{' '}
+                              {pt.detail}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 )}
 
-                {/* 7. Practice Problems & Read-Only Automatic Statuses */}
+                {/* 3. Practice Problems & Read-Only Automatic Statuses */}
                 <div className="pt-1 space-y-3">
                   <button
                     type="button"
@@ -312,7 +208,7 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
                   >
                     <div className="space-y-1">
                       <div className="vcc-heading-section text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
-                        Practice Problems in Module {mod.module}
+                        Practice Problems — {mod.name}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                         <span className="vcc-text-primary font-medium">{stats.total} Total</span>
@@ -380,7 +276,7 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
                         </div>
 
                         <select
-                          aria-label={`Filter Module ${mod.module} problems by difficulty`}
+                          aria-label={`Filter ${mod.name} problems by difficulty`}
                           value={activeDifficultyFilter}
                           onChange={(e) =>
                             setProblemDifficultyFilter((prev) => ({
@@ -399,7 +295,7 @@ export default function SyllabusView({ problems = [], onOpenProblem }) {
 
                       {filteredProblems.length === 0 ? (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 text-center text-xs text-slate-500">
-                          No practice problems match the selected filter in Module {mod.module}.
+                          No practice problems match the selected filter in {mod.name}.
                         </div>
                       ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">

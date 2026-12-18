@@ -239,9 +239,9 @@ router.patch('/students/:studentId/leetcode', async (req, res) => {
         notStarted: Math.max(0, totalProblems - solved - review),
         completionPct: totalProblems ? Math.round((solved / totalProblems) * 100) : 0,
         beginnerSolved: summary?.beginner?.solvedCount ?? 0,
-        beginnerTotal: summary?.beginner?.totalProblems ?? 50,
+        beginnerTotal: summary?.beginner?.totalProblems ?? 0,
         advancedSolved: summary?.advanced?.solvedCount ?? 0,
-        advancedTotal: summary?.advanced?.totalProblems ?? 104,
+        advancedTotal: summary?.advanced?.totalProblems ?? 100,
       },
     });
   } catch (err) {

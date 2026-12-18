@@ -157,14 +157,14 @@ export default function CoordinatorDashboard() {
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
             <h3 className="font-bold text-base flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              Advanced DSA by Module ({overview.totals.advancedProblems || 104})
+              Curriculum Completion by Topic ({overview.totals.totalProblems || 100})
             </h3>
             <div className="space-y-2.5">
               {overview.moduleCompletion.map((m) => (
                 <div key={m.module} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium truncate pr-2">
-                      M{m.module}: {m.shortName} ({m.problemCount})
+                      {m.name} ({m.problemCount})
                     </span>
                     <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
                       {m.avgCompletionRate}%

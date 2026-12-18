@@ -34,18 +34,14 @@ router.get('/', requireAuth, async (req, res) => {
       problems: byBeginnerTopic.get(mod.module) || [],
     }));
 
-    const advancedOffset = BEGINNER_SYLLABUS_MODULES.length;
-    const advancedModules = SYLLABUS_MODULES.map((mod) => {
-      const displayNum = mod.module + advancedOffset;
-      return {
-        ...mod,
-        curriculum: 'advanced',
-        sourceModule: mod.module,
-        module: displayNum,
-        code: `MOD-${displayNum}`,
-        problems: byModule.get(mod.module) || [],
-      };
-    });
+    const advancedModules = SYLLABUS_MODULES.map((mod) => ({
+      ...mod,
+      curriculum: 'advanced',
+      sourceModule: mod.module,
+      module: mod.module,
+      code: `TOPIC-${mod.module}`,
+      problems: byModule.get(mod.module) || [],
+    }));
 
     res.json({
       syllabus: [...beginnerModules, ...advancedModules],

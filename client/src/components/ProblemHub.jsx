@@ -1,31 +1,17 @@
 import { useMemo, useState } from 'react';
 import {
   Search,
-  ExternalLink,
-  CheckCircle2,
-  Circle,
-  Clock,
-  AlertTriangle,
-  Filter,
   RotateCcw,
-  Layers,
   ChevronDown,
-  ChevronUp,
   ChevronsUpDown,
 } from 'lucide-react';
 import ProgressOverview from './ProgressOverview';
 import LeetCodeSyncCard from './LeetCodeSyncCard';
+import ProblemTableRow from './shared/ProblemTableRow';
 import {
-  getStatusMeta,
   normalizeClientStatus,
   computeClientModuleStats,
 } from '../utils/problemStatus';
-
-const DIFFICULTY_STYLES = {
-  Easy: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-  Medium: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-  Hard: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-};
 
 const STATUS_FILTERS = [
   { id: 'all', label: 'All' },
@@ -35,111 +21,12 @@ const STATUS_FILTERS = [
   { id: 'sync_unavailable', label: 'Sync Unavailable' },
 ];
 
-function StatusIcon({ statusKey }) {
-  if (statusKey === 'solved') return <CheckCircle2 className="w-3.5 h-3.5" />;
-  if (statusKey === 'review') return <Clock className="w-3.5 h-3.5" />;
-  if (statusKey === 'sync_unavailable') return <AlertTriangle className="w-3.5 h-3.5" />;
-  return <Circle className="w-3.5 h-3.5" />;
-}
-
 function getDifficultyCounts(list) {
   const counts = { Easy: 0, Medium: 0, Hard: 0 };
   for (const item of list) {
     if (counts[item.difficulty] !== undefined) counts[item.difficulty] += 1;
   }
   return counts;
-}
-
-function ProblemCard({ prob, onOpenProblem }) {
-  const statusMeta = getStatusMeta(prob.userStatus);
-  const isSolved = statusMeta.key === 'solved';
-  const isReview = statusMeta.key === 'review';
-  const isUnavailable = statusMeta.key === 'sync_unavailable';
-
-  return (
-    <div
-      role="link"
-      tabIndex={0}
-      onClick={() => onOpenProblem(prob)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpenProblem(prob);
-        }
-      }}
-      className={`group rounded-2xl border p-4 transition cursor-pointer flex flex-col justify-between gap-3 shadow-sm hover:shadow-md ${
-        isSolved
-          ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200 dark:border-emerald-900/60'
-          : isReview
-          ? 'bg-orange-50/40 dark:bg-orange-950/15 border-orange-200 dark:border-orange-900/60'
-          : 'vcc-card bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1.5 min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                LC {prob.lcNumber}
-              </span>
-              <span
-                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
-                  DIFFICULTY_STYLES[prob.difficulty]
-                }`}
-              >
-                {prob.difficulty}
-              </span>
-            </div>
-
-            <span
-              className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.badgeClass}`}
-            >
-              <StatusIcon statusKey={statusMeta.key} />
-              {statusMeta.label}
-            </span>
-          </div>
-
-          <h4 className="vcc-heading-module font-semibold text-sm sm:text-base text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition flex items-center gap-1.5">
-            <span className="truncate">{prob.title}</span>
-            <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-60 group-hover:opacity-100" />
-          </h4>
-
-          {prob.primaryAlgorithm && (
-            <div className="vcc-text-secondary text-xs text-slate-500 dark:text-slate-400">
-              <span>{prob.primaryAlgorithm}</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Read-only Footer & LeetCode Link */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 gap-2">
-        <span className="vcc-text-secondary text-[11px] text-slate-500 dark:text-slate-400">
-          {isSolved
-            ? 'Verified Accepted on LeetCode'
-            : isReview
-            ? 'Attempted — awaiting Accepted submission'
-            : isUnavailable
-            ? 'Status unverified while sync is unavailable'
-            : 'Click to open on LeetCode'}
-        </span>
-
-        <a
-          href={prob.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            onOpenProblem(prob);
-          }}
-          className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 shrink-0"
-        >
-          Open on LeetCode <ExternalLink className="w-3 h-3" />
-        </a>
-      </div>
-    </div>
-  );
 }
 
 export default function ProblemHub({
@@ -215,13 +102,23 @@ export default function ProblemHub({
         const homeworkProblems = filteredInTopic.filter(
           (p) => (p.subtopic || '').toLowerCase() === 'homework problems' || p.subtopicOrder === 2
         );
+        const otherProblems = filteredInTopic.filter(
+          (p) =>
+            !coreProblems.includes(p) &&
+            !homeworkProblems.includes(p)
+        );
+
+        const orderedProblems = [
+          ...coreProblems,
+          ...homeworkProblems,
+          ...otherProblems,
+        ];
 
         return {
           ...meta,
           allProblems: allInTopic,
           filteredProblems: filteredInTopic,
-          coreProblems,
-          homeworkProblems,
+          orderedProblems,
           stats: computeClientModuleStats(allInTopic),
           difficultyCounts: getDifficultyCounts(allInTopic),
         };
@@ -232,6 +129,11 @@ export default function ProblemHub({
   const totalFilteredCount = useMemo(
     () => topicSections.reduce((sum, t) => sum + t.filteredProblems.length, 0),
     [topicSections]
+  );
+
+  const hasHardProblems = useMemo(
+    () => problems.some((p) => p.difficulty === 'Hard'),
+    [problems]
   );
 
   const activeModuleStats = useMemo(() => {
@@ -263,7 +165,7 @@ export default function ProblemHub({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 vcc-fade-in">
       <LeetCodeSyncCard
         user={user}
         summary={summary}
@@ -280,39 +182,70 @@ export default function ProblemHub({
         onSelectModule={setSelectedModule}
       />
 
-      {/* DSA Curriculum (10 Topics, 100 Problems) */}
-      <section aria-label="DSA Practice Curriculum" className="space-y-4">
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-900/70 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                DSA Curriculum
-              </span>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {modules.length || 10} Topics • {problems.length} Problems
+      {/* Problem List Section */}
+      <section aria-label="DSA Practice Curriculum" className="space-y-3 pt-1">
+        {/* Compact Section Header + Filter Toolbar */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h2 className="vcc-heading-main text-lg sm:text-[19px] font-semibold">
+                DSA Problem Hub
+              </h2>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {modules.length || 10} topics • Showing{' '}
+                <strong className="text-slate-700 dark:text-slate-200 tabular-nums">
+                  {totalFilteredCount}
+                </strong>{' '}
+                of {problems.length}
               </span>
             </div>
-            <h2 className="vcc-heading-main text-lg sm:text-xl font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-              <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              DSA Problem Hub
-            </h2>
-            <p className="vcc-text-secondary text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Practice Core Problems are organized across all 10 DSA topics.
-            </p>
-          </div>
-        </div>
 
-        {/* Filter Bar */}
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+            <div className="flex items-center gap-3 text-xs">
+              {isFiltering && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setSelectedModule('all');
+                    setDifficulty('all');
+                    setStatusFilter('all');
+                  }}
+                  className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleExpandAll}
+                className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors cursor-pointer"
+              >
+                <ChevronsUpDown className="w-3.5 h-3.5" /> Expand All
+              </button>
+              <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+                |
+              </span>
+              <button
+                type="button"
+                onClick={handleCollapseAll}
+                className="text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors cursor-pointer"
+              >
+                Collapse All
+              </button>
+            </div>
+          </div>
+
+          {/* Search & Dropdowns */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
             <div className="lg:col-span-5 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search LC #, title, or topic (e.g. LC 1, Two Sum, Hashing)..."
-                className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder="Search LC #, title, or concept..."
+                aria-label="Search problems"
+                className="vcc-input w-full pl-9 pr-3 py-2 text-sm placeholder:text-[#64748B]/75 dark:placeholder:text-[#94A3B8]/70"
               />
             </div>
 
@@ -321,9 +254,9 @@ export default function ProblemHub({
                 value={selectedModule}
                 onChange={(e) => setSelectedModule(e.target.value)}
                 aria-label="Filter by topic"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="vcc-input w-full px-3 py-2 text-sm"
               >
-                <option value="all">All Topics ({problems.length} Problems)</option>
+                <option value="all">All Topics ({problems.length})</option>
                 {modules.map((m) => (
                   <option key={m.id} value={String(m.id)}>
                     {m.name}
@@ -337,11 +270,12 @@ export default function ProblemHub({
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
                 aria-label="Filter by difficulty"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="vcc-input w-full px-3 py-2 text-sm"
               >
                 <option value="all">All Difficulties</option>
                 <option value="Easy">Easy</option>
                 <option value="Medium">Medium</option>
+                {hasHardProblems && <option value="Hard">Hard</option>}
               </select>
             </div>
 
@@ -350,7 +284,7 @@ export default function ProblemHub({
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 aria-label="Filter by status"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="vcc-input w-full px-3 py-2 text-sm"
               >
                 <option value="all">All Statuses</option>
                 <option value="not_started">Not Started</option>
@@ -361,9 +295,9 @@ export default function ProblemHub({
             </div>
           </div>
 
-          {/* Quick Status Filter Pills + Expand/Collapse */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* Inline Status Filter Tabs */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Quick status filters">
               {visibleStatusFilters.map((sf) => {
                 const active = statusFilter === sf.id;
                 return (
@@ -371,10 +305,10 @@ export default function ProblemHub({
                     key={sf.id}
                     type="button"
                     onClick={() => setStatusFilter(sf.id)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-[3px] text-xs font-medium vcc-interactive cursor-pointer border ${
                       active
-                        ? 'bg-indigo-600 text-white border-indigo-600'
-                        : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                        ? 'bg-[#4F46E5] border-[#4F46E5] text-white'
+                        : 'border-transparent text-[#64748B] dark:text-[#94A3B8] hover:bg-white dark:hover:bg-[#182235] hover:border-[#D8DEE8] dark:hover:border-[#293548] hover:text-[#101C3D] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
                     {sf.label}
@@ -383,173 +317,151 @@ export default function ProblemHub({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {isFiltering && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    setSelectedModule('all');
-                    setDifficulty('all');
-                    setStatusFilter('all');
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" /> Reset filters
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleExpandAll}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-indigo-400 text-slate-600 dark:text-slate-300 cursor-pointer"
-              >
-                <ChevronsUpDown className="w-3 h-3" /> Expand All
-              </button>
-              <button
-                type="button"
-                onClick={handleCollapseAll}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-indigo-400 text-slate-600 dark:text-slate-300 cursor-pointer"
-              >
-                Collapse All
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="vcc-text-secondary flex items-center gap-1.5">
-              <Filter className="w-3.5 h-3.5" />
-              Showing <strong className="vcc-text-primary text-slate-800 dark:text-slate-200">{totalFilteredCount}</strong> of {problems.length} problems • Click any problem to open on LeetCode
-            </span>
-          </div>
-
-          {activeModuleStats && (
-            <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="vcc-heading-section font-semibold text-slate-800 dark:text-slate-200">
-                {activeModuleStats.name}
-              </span>
-              <div className="flex flex-wrap items-center gap-3 font-medium">
-                <span>{activeModuleStats.total} Total</span>
-                <span className="text-emerald-700 dark:text-emerald-400">{activeModuleStats.solved} Solved</span>
-                <span className="text-orange-700 dark:text-orange-400">{activeModuleStats.review} Need Review</span>
-                <span className="text-slate-600 dark:text-slate-400">{activeModuleStats.notStarted} Not Started</span>
-                <span className="font-bold text-indigo-700 dark:text-indigo-300">
-                  Completion: {activeModuleStats.percentage}%
+            {activeModuleStats && (
+              <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-600 dark:text-slate-400">
+                <span className="font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {activeModuleStats.solved} Solved
+                </span>
+                <span className="font-medium text-orange-600 dark:text-orange-400 tabular-nums">
+                  {activeModuleStats.review} Review
+                </span>
+                <span className="tabular-nums">
+                  {activeModuleStats.notStarted} Remaining
+                </span>
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  {activeModuleStats.percentage}%
                 </span>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* 10 Topic Sections */}
+        {/* 10 Collapsible Topic Problem Tables */}
         {topicSections.length === 0 ? (
-          <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500">
+          <div className="vcc-panel p-10 text-center text-sm text-[#64748B] dark:text-[#94A3B8]">
             No problems match the current filters.
           </div>
         ) : (
-          <div className="space-y-4">
-            {topicSections.map((topic) => {
+          <div className="space-y-3">
+            {topicSections.map((topic, idx) => {
               const isExpanded = isFiltering ? true : !collapsedTopics[topic.id];
+              const solvedPct = topic.stats.total
+                ? (topic.stats.solved / topic.stats.total) * 100
+                : 0;
+              const reviewPct = topic.stats.total
+                ? (topic.stats.review / topic.stats.total) * 100
+                : 0;
 
               return (
                 <div
                   key={topic.id}
-                  className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
+                  className="vcc-panel overflow-hidden"
                 >
-                  {/* Topic Section Heading */}
+                  {/* Collapsible Topic Header */}
                   <button
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => toggleTopic(topic.id)}
-                    className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer"
+                    className="w-full px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                   >
-                    <div className="space-y-1.5 min-w-0">
-                      <h3 className="vcc-heading-module text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                        {topic.name}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                          {topic.allProblems.length} {topic.allProblems.length === 1 ? 'Problem' : 'Problems'}
-                          {isFiltering && topic.filteredProblems.length !== topic.allProblems.length
-                            ? ` (${topic.filteredProblems.length} shown)`
-                            : ''}
-                        </span>
-                        {topic.difficultyCounts.Easy > 0 && (
-                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${DIFFICULTY_STYLES.Easy}`}>
-                            {topic.difficultyCounts.Easy} Easy
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xs font-mono text-slate-400 dark:text-slate-500 tabular-nums shrink-0 w-5">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="vcc-heading-module text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white truncate">
+                          {topic.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] mt-0.5">
+                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                            {topic.allProblems.length} {topic.allProblems.length === 1 ? 'problem' : 'problems'}
+                            {isFiltering && topic.filteredProblems.length !== topic.allProblems.length
+                              ? ` (${topic.filteredProblems.length} shown)`
+                              : ''}
                           </span>
-                        )}
-                        {topic.difficultyCounts.Medium > 0 && (
-                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${DIFFICULTY_STYLES.Medium}`}>
-                            {topic.difficultyCounts.Medium} Medium
-                          </span>
-                        )}
+                          {topic.difficultyCounts.Easy > 0 && (
+                            <span className="text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                              {topic.difficultyCounts.Easy} Easy
+                            </span>
+                          )}
+                          {topic.difficultyCounts.Medium > 0 && (
+                            <span className="text-amber-600 dark:text-amber-400 font-medium tabular-nums">
+                              {topic.difficultyCounts.Medium} Medium
+                            </span>
+                          )}
+                          {topic.difficultyCounts.Hard > 0 && (
+                            <span className="text-rose-600 dark:text-rose-400 font-medium tabular-nums">
+                              {topic.difficultyCounts.Hard} Hard
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                      <div className="text-right text-xs">
-                        <div className="font-bold text-emerald-700 dark:text-emerald-400">
-                          {topic.stats.solved}/{topic.stats.total} Solved
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {topic.stats.review} Review • {topic.stats.notStarted} Todo
-                        </div>
+                      <div className="flex items-center gap-2 text-xs tabular-nums">
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {topic.stats.solved}/{topic.stats.total}
+                        </span>
+                        {topic.stats.review > 0 && (
+                          <span className="hidden md:inline text-[11px] text-orange-600 dark:text-orange-400">
+                            ({topic.stats.review} review)
+                          </span>
+                        )}
                       </div>
-                      <div className="w-20 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full bg-emerald-500 rounded-full transition-all duration-300"
-                          style={{ width: `${topic.stats.percentage}%` }}
-                        />
+                      <div className="w-20 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
+                        {solvedPct > 0 && (
+                          <div
+                            className="h-full bg-emerald-500 dark:bg-emerald-400 transition-all duration-300"
+                            style={{ width: `${solvedPct}%` }}
+                          />
+                        )}
+                        {reviewPct > 0 && (
+                          <div
+                            className="h-full bg-orange-500 dark:bg-orange-400 transition-all duration-300"
+                            style={{ width: `${reviewPct}%` }}
+                          />
+                        )}
                       </div>
-                      {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-slate-500" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-500" />
-                      )}
+                      <ChevronDown
+                        className="w-4 h-4 text-slate-400 vcc-chevron shrink-0"
+                        data-open={isExpanded}
+                      />
                     </div>
                   </button>
 
-                  {/* Core Problems & Homework Problems */}
-                  {isExpanded && (
-                    <div className="border-t border-slate-100 dark:border-slate-800 p-4 sm:p-5 space-y-5 bg-slate-50/40 dark:bg-slate-950/30">
-                      {topic.coreProblems.length > 0 && (
-                        <div className="space-y-3">
-                          
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {topic.coreProblems.map((prob) => (
-                              <ProblemCard
+                  {/* Compact Table of Problems */}
+                  <div className="vcc-collapse" data-open={isExpanded}>
+                    <div className="vcc-collapse-inner">
+                      <div className="border-t border-slate-100 dark:border-slate-800 overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-[#E5EAF2] dark:border-[#293548] bg-[#F7F8FC] dark:bg-[#182235]/60 text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                              <th scope="col" className="py-2 pl-4 pr-2 w-10">
+                                <span className="sr-only">Status</span>
+                              </th>
+                              <th scope="col" className="py-2 px-2 w-16">#</th>
+                              <th scope="col" className="py-2 px-2">Problem</th>
+                              <th scope="col" className="hidden md:table-cell py-2 px-3">Concept</th>
+                              <th scope="col" className="py-2 px-2 w-20">Difficulty</th>
+                              <th scope="col" className="py-2 pl-2 pr-4 text-right whitespace-nowrap">
+                                Link
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {topic.orderedProblems.map((prob) => (
+                              <ProblemTableRow
                                 key={prob.entryKey || prob.lcNumber}
                                 prob={prob}
                                 onOpenProblem={onOpenProblem}
                               />
                             ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {topic.homeworkProblems.length > 0 && (
-                        <div className="space-y-3">
-                          {/* <div className="flex items-center gap-2">
-                            <h4 className="vcc-heading-section text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                              Homework Problems
-                            </h4>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                              {topic.homeworkProblems.length}
-                            </span>
-                          </div> */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {topic.homeworkProblems.map((prob) => (
-                              <ProblemCard
-                                key={prob.entryKey || prob.lcNumber}
-                                prob={prob}
-                                onOpenProblem={onOpenProblem}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}

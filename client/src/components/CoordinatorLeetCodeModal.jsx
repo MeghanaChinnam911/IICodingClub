@@ -42,10 +42,10 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
       aria-modal="true"
       aria-labelledby="coordinator-lc-prompt-title"
     >
-      <div className="vcc-card w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div className="vcc-card w-full max-w-md bg-white dark:bg-[#111827] rounded-[5px] border border-[#D8DEE8] dark:border-[#293548] shadow-xl p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[3px] bg-[#EEF1F6] dark:bg-[#182235] text-[#4F46E5] dark:text-[#818CF8] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -65,7 +65,7 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
             onClick={onDismiss}
             disabled={saving}
             aria-label="Close LeetCode setup prompt"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-[3px] text-[#64748B] hover:text-[#101C3D] dark:text-[#94A3B8] dark:hover:text-[#F1F5F9] hover:bg-[#F7F8FC] dark:hover:bg-[#182235] vcc-interactive cursor-pointer disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -76,7 +76,7 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
         </p>
 
         {error && (
-          <div className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-medium">
+          <div className="px-3 py-2 rounded-[3px] border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-medium">
             {error}
           </div>
         )}
@@ -100,8 +100,7 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
                 onChange={(e) => setUsername(e.target.value)}
                 pattern="[A-Za-z0-9_\-]{1,30}"
                 title="Public LeetCode username (letters, numbers, _ or -)"
-                placeholder="e.g. coordinator_dsa"
-                className="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="vcc-input w-full pl-9 pr-3 py-2 text-sm font-mono"
               />
             </div>
           </div>
@@ -111,14 +110,14 @@ export default function CoordinatorLeetCodeModal({ user, onSaveUsername, onDismi
               type="button"
               onClick={onDismiss}
               disabled={saving}
-              className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F7F8FC] dark:hover:bg-[#182235] text-xs font-medium vcc-interactive cursor-pointer disabled:opacity-50"
             >
               Skip for Now
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold transition cursor-pointer"
+              className="px-4 py-2 rounded-[3px] bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-60 text-white text-xs font-medium vcc-interactive cursor-pointer"
             >
               {saving ? 'Validating & Syncing...' : 'Save & Sync LeetCode'}
             </button>

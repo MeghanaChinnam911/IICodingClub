@@ -1,234 +1,292 @@
-import { useEffect, useState } from 'react';
-import { Trophy, Medal, Users, Award, Globe } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Trophy, Medal, Search, X } from 'lucide-react';
 import { apiRequest } from '../utils/api';
 
+function assignSharedRanks(list, totalProblems) {
+  const sorted = [...list].sort(
+    (a, b) =>
+      (b.solved || 0) - (a.solved || 0) ||
+      (b.review || 0) - (a.review || 0) ||
+      String(a.regNo || '').localeCompare(String(b.regNo || ''))
+  );
+
+  let currentRank = 0;
+  let prevSolved = null;
+
+  return sorted.map((student, idx) => {
+    const solved = Number(student.solved) || 0;
+    if (prevSolved === null || solved !== prevSolved) {
+      currentRank = idx + 1;
+      prevSolved = solved;
+    }
+    const completionPct =
+      student.completionPct !== undefined
+        ? Number(student.completionPct)
+        : totalProblems
+        ? Math.round((solved / totalProblems) * 100)
+        : 0;
+
+    return {
+      id: student.id,
+      regNo: student.regNo,
+      name: student.name,
+      section: student.section,
+      solved,
+      completionPct,
+      rank: Number(student.rank) || currentRank,
+    };
+  });
+}
+
+function RankDisplay({ rank }) {
+  if (rank === 1) {
+    return (
+      <span className="inline-flex items-center gap-1 font-mono font-bold text-amber-500 dark:text-amber-400 tabular-nums">
+        <Trophy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>1</span>
+      </span>
+    );
+  }
+  if (rank === 2) {
+    return (
+      <span className="inline-flex items-center gap-1 font-mono font-bold text-slate-500 dark:text-slate-300 tabular-nums">
+        <Medal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>2</span>
+      </span>
+    );
+  }
+  if (rank === 3) {
+    return (
+      <span className="inline-flex items-center gap-1 font-mono font-bold text-amber-700 dark:text-amber-600 tabular-nums">
+        <Medal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>3</span>
+      </span>
+    );
+  }
+  return (
+    <span className="font-mono text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 tabular-nums pl-4">
+      {rank}
+    </span>
+  );
+}
+
 export default function LeaderboardView({ user }) {
-  const [scope, setScope] = useState('cohort'); // 'cohort' | 'overall'
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    apiRequest(`/leaderboard?scope=${scope}`)
+    setError('');
+    apiRequest('/leaderboard?scope=overall')
       .then((res) => {
         if (active) setData(res);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (active) setError(err.message || 'Unable to load leaderboard.');
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [scope]);
+  }, []);
 
-  const sections = data?.sections || [];
-  const topThree = sections.slice(0, 3);
-  const topStudents = data?.topStudents || [];
+  const totalProblems = data?.totalProblems || 0;
+
+  const rankedStudents = useMemo(() => {
+    const source = Array.isArray(data?.students)
+      ? data.students
+      : Array.isArray(data?.topStudents)
+      ? data.topStudents
+      : [];
+    return assignSharedRanks(source, totalProblems);
+  }, [data, totalProblems]);
+
+  const filteredStudents = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rankedStudents;
+    return rankedStudents.filter((st) => {
+      const hay = `${st.name || ''} ${st.regNo || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rankedStudents, search]);
+
+  const currentUserId = user?.id ? String(user.id) : null;
+  const currentUserRegNo = user?.regNo ? String(user.regNo).toUpperCase() : null;
 
   return (
-    <div className="space-y-6">
-      {/* Header & Scope Toggle */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-4 vcc-fade-in">
+      {/* Compact Header & Search */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 py-1">
         <div className="space-y-1">
-          <h2 className="text-lg sm:text-xl font-bold flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-500" />
-            Performance Leaderboard
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            {scope === 'cohort'
-              ? 'Rankings across sections in your peer group.'
-              : 'Overall rankings across all sections in Vignan Coding Club.'}
+          <h1 className="vcc-heading-main text-xl sm:text-[24px] font-semibold flex items-center gap-2 tracking-tight">
+            <Trophy className="w-5 h-5 text-amber-500 dark:text-amber-400 shrink-0" />
+            Overall Leaderboard
+          </h1>
+          <p className="vcc-text-secondary text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Individual student rankings across all sections
+            {data?.participantCount !== undefined && (
+              <>
+                {' '}•{' '}
+                <strong className="text-slate-700 dark:text-slate-200 tabular-nums">
+                  {data.participantCount}
+                </strong>{' '}
+                registered {data.participantCount === 1 ? 'student' : 'students'}
+              </>
+            )}
+            {totalProblems > 0 && (
+              <>
+                {' '}•{' '}
+                <span className="tabular-nums">{totalProblems} problems</span>
+              </>
+            )}
           </p>
         </div>
 
-        <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start sm:self-center">
-          <button
-            type="button"
-            onClick={() => setScope('cohort')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-              scope === 'cohort'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            My Peer Group
-          </button>
-          <button
-            type="button"
-            onClick={() => setScope('overall')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-              scope === 'overall'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Globe className="w-3.5 h-3.5" />
-            Overall Club
-          </button>
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name or reg. number..."
+            aria-label="Search students by name or registration number"
+            className="vcc-input w-full pl-9 pr-8 py-2 text-sm placeholder:text-[#64748B]/75 dark:placeholder:text-[#94A3B8]/70"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
+      {/* Content */}
       {loading ? (
-        <div className="py-12 text-center text-sm text-slate-500">Loading leaderboard...</div>
-      ) : !data ? (
-        <div className="py-12 text-center text-sm text-rose-500">Unable to load leaderboard.</div>
+        <div className="vcc-panel py-14 text-center text-sm text-[#64748B] dark:text-[#94A3B8]">
+          Loading leaderboard...
+        </div>
+      ) : error ? (
+        <div className="vcc-panel border-rose-300 dark:border-rose-900/60 py-10 px-4 text-center text-sm text-rose-600 dark:text-rose-400">
+          {error}
+        </div>
+      ) : rankedStudents.length === 0 ? (
+        <div className="vcc-panel py-12 px-4 text-center text-sm text-[#64748B] dark:text-[#94A3B8]">
+          No students registered yet. Solve problems in the Problem Hub to appear on the leaderboard.
+        </div>
       ) : (
-        <>
-          {/* Section Leaderboard */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">
-                {scope === 'cohort' ? 'Peer Group Section Rankings' : 'Overall Section Rankings'}
-              </h3>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {data.participantCount} registered students
-              </span>
-            </div>
-
-            {topThree.length > 0 && (
-              <div className="grid sm:grid-cols-3 gap-3">
-                {topThree.map((sec, idx) => (
-                  <div
-                    key={sec.section}
-                    className={`rounded-xl border p-4 space-y-2 ${
-                      idx === 0
-                        ? 'border-amber-300 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/20'
-                        : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                        <Medal
-                          className={`w-4 h-4 ${
-                            idx === 0 ? 'text-amber-500' : idx === 1 ? 'text-slate-400' : 'text-amber-700'
-                          }`}
-                        />
-                        Rank #{idx + 1}
-                      </span>
-                      <span className="text-[11px] font-semibold text-slate-500">
-                        {sec.registeredStudents} students
-                      </span>
-                    </div>
-                    <div className="text-lg font-extrabold">
-                      Section {sec.section}
-                      {sec.section === user.section && (
-                        <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-bold align-middle">
-                          YOURS
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                      <span>{sec.avgCompletionPct}% Avg Completion</span>
-                      <span>{sec.totalSolved} Solves</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs">
-                    <th className="py-2.5 px-3">Rank</th>
-                    <th className="py-2.5 px-3">Section</th>
-                    <th className="py-2.5 px-3">Participants</th>
-                    <th className="py-2.5 px-3">Total Solves</th>
-                    <th className="py-2.5 px-3 w-52">Avg Completion</th>
+        <div className="vcc-panel overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[600px]">
+              <thead>
+                <tr className="border-b border-[#D8DEE8] dark:border-[#293548] bg-[#F7F8FC] dark:bg-[#182235]/60 text-[12px] font-medium text-[#64748B] dark:text-[#94A3B8]">
+                  <th scope="col" className="py-2.5 pl-4 pr-3 w-20">Rank</th>
+                  <th scope="col" className="py-2.5 px-3 w-36">Reg. Number</th>
+                  <th scope="col" className="py-2.5 px-3">Student Name</th>
+                  <th scope="col" className="py-2.5 px-3 w-28">Section</th>
+                  <th scope="col" className="py-2.5 px-3 w-32 text-right">Total Solves</th>
+                  <th scope="col" className="py-2.5 pl-3 pr-4 w-48">Completion</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredStudents.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="py-10 px-4 text-center text-sm text-slate-500 dark:text-slate-400"
+                    >
+                      No students match &ldquo;{search.trim()}&rdquo;.
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                  {sections.map((sec, idx) => {
-                    const isMine = sec.section === user.section;
+                ) : (
+                  filteredStudents.map((st) => {
+                    const isSelf =
+                      (currentUserId && String(st.id) === currentUserId) ||
+                      (currentUserRegNo &&
+                        String(st.regNo || '').toUpperCase() === currentUserRegNo);
+
                     return (
                       <tr
-                        key={sec.section}
-                        className={
-                          isMine
-                            ? 'bg-indigo-50/70 dark:bg-indigo-950/30 font-medium'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                        }
+                        key={st.id || st.regNo}
+                        className={`border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 transition-colors ${
+                          isSelf ? 'vcc-self-row' : 'vcc-row-alt vcc-row-hover'
+                        }`}
                       >
-                        <td className="py-2.5 px-3 font-mono font-bold">#{idx + 1}</td>
-                        <td className="py-2.5 px-3 font-semibold">
-                          Section {sec.section}
-                          {isMine && (
-                            <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white font-bold">
-                              YOURS
+                        <td className="py-2.5 pl-4 pr-3 align-middle">
+                          <RankDisplay rank={st.rank} />
+                        </td>
+
+                        <td className="py-2.5 px-3 align-middle font-mono text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                          {st.regNo}
+                        </td>
+
+                        <td className="py-2.5 px-3 align-middle">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={`text-sm truncate ${
+                                isSelf
+                                  ? 'font-semibold text-indigo-700 dark:text-indigo-300'
+                                  : 'font-medium text-slate-800 dark:text-slate-100'
+                              }`}
+                            >
+                              {st.name}
+                            </span>
+                            {isSelf && (
+                              <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
+                                (You)
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-2.5 px-3 align-middle text-xs sm:text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">
+                          Section {st.section}
+                        </td>
+
+                        <td className="py-2.5 px-3 align-middle text-right font-mono text-xs sm:text-sm whitespace-nowrap tabular-nums">
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            {st.solved}
+                          </span>
+                          {totalProblems > 0 && (
+                            <span className="text-slate-400 dark:text-slate-500">
+                              {' '}
+                              / {totalProblems}
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
-                          {sec.registeredStudents}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono font-semibold">{sec.totalSolved}</td>
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-2">
-                            <div className="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+
+                        <td className="py-2.5 pl-3 pr-4 align-middle">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                               <div
-                                className="h-full bg-emerald-500 rounded-full"
-                                style={{ width: `${Math.min(100, sec.avgCompletionPct)}%` }}
+                                className="h-full rounded-full bg-emerald-500 dark:bg-emerald-400 transition-all duration-300"
+                                style={{
+                                  width: `${Math.min(100, Math.max(0, st.completionPct))}%`,
+                                }}
                               />
                             </div>
-                            <span className="text-xs font-mono w-12 text-right">
-                              {sec.avgCompletionPct}%
+                            <span className="font-mono text-xs font-medium text-slate-700 dark:text-slate-200 tabular-nums w-10 text-right">
+                              {st.completionPct}%
                             </span>
                           </div>
                         </td>
                       </tr>
                     );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-
-          {/* Top Problem Solvers */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
-            <h3 className="text-base font-bold flex items-center gap-2">
-              <Award className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              {scope === 'cohort' ? 'Top Solvers in Your Peer Group' : 'Top Solvers Overall'}
-            </h3>
-
-            {topStudents.length === 0 ? (
-              <div className="py-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                No students registered in this group yet. Solve problems in the Problem Hub to appear on the leaderboard!
-              </div>
-            ) : (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {topStudents.map((st, idx) => (
-                  <div
-                    key={st.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="font-mono font-bold text-xs sm:text-sm truncate">
-                          {st.regNo}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {st.name} • Section {st.section}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400">
-                        {st.solved}/{data.totalProblems}
-                      </div>
-                      <div className="text-[10px] text-slate-500">{st.completionPct}%</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
+        </div>
       )}
     </div>
   );

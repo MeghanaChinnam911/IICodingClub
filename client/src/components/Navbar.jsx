@@ -31,7 +31,6 @@ export default function Navbar({
   darkMode,
   toggleDarkMode,
   onLogout,
-  isOnline = true,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -54,27 +53,30 @@ export default function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <header className="vcc-navbar sticky top-0 z-30 border-b transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-[60px] flex items-center justify-between gap-4">
         {/* Left Brand Section */}
         <button
           type="button"
           onClick={() => selectTab(user.role === 'coordinator' ? 'admin' : 'problems')}
-          className="flex items-center gap-2.5 sm:gap-3 shrink-0 text-left cursor-pointer group"
+          className="flex items-center gap-2.5 shrink-0 text-left cursor-pointer group rounded-[2px]"
         >
-          <ClubLogo darkMode={darkMode} className="h-10 sm:h-11 w-auto" />
+          <ClubLogo darkMode={true} className="h-9 sm:h-10 w-auto" />
           <div className="leading-tight">
-            <div className="vcc-heading-main font-extrabold text-xs sm:text-sm tracking-wide whitespace-nowrap uppercase text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-              VIGNAN CODING CLUB
+            <div className="font-bold text-xs sm:text-[13px] tracking-wide whitespace-nowrap uppercase text-white group-hover:text-[#A5B4FC] transition-colors">
+              Vignan Coding Club
             </div>
-            <div className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-indigo-600 dark:text-indigo-400 whitespace-nowrap uppercase">
-              LEARN • CODE • GROW
+            <div className="text-[10px] font-medium tracking-[0.16em] text-[#A9B8DC] whitespace-nowrap uppercase">
+              Learn • Code • Grow
             </div>
           </div>
         </button>
 
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl shrink-0">
+        {/* Desktop Nav — Simple Horizontal Underline Items */}
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden md:flex items-stretch h-full gap-1 shrink-0"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -82,14 +84,12 @@ export default function Navbar({
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? 'page' : undefined}
+                data-active={active}
                 onClick={() => selectTab(item.id)}
-                className={`px-2.5 lg:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
-                  active
-                    ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800'
-                }`}
+                className="vcc-nav-link px-3 text-[13px] font-medium flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <Icon className="w-3.5 h-3.5 shrink-0 opacity-85" />
                 <span>{item.label}</span>
               </button>
             );
@@ -102,24 +102,26 @@ export default function Navbar({
             type="button"
             onClick={() => selectTab('profile')}
             title="View & Edit Profile"
-            className="hidden sm:flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition cursor-pointer text-right"
+            className="hidden sm:flex items-center gap-2.5 px-2 py-1 rounded-[3px] hover:bg-white/[0.08] vcc-interactive cursor-pointer text-right"
           >
             <div className="flex flex-col items-end min-w-0">
-              <span className="text-xs font-semibold leading-tight flex items-center gap-1.5 text-slate-900 dark:text-white whitespace-nowrap">
-                {user.role === 'coordinator' ? user.name : user.regNo}
+              <span className="text-xs font-medium leading-tight flex items-center gap-1.5 text-white whitespace-nowrap">
+                <span className={user.role === 'coordinator' ? '' : 'font-mono'}>
+                  {user.role === 'coordinator' ? user.name : user.regNo}
+                </span>
                 {user.role === 'coordinator' && (
-                  <span className="px-1.5 py-0.5 text-[10px] rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-bold">
-                    COORDINATOR
+                  <span className="px-1.5 py-0.5 text-[10px] rounded-[2px] bg-indigo-500/25 text-indigo-200 font-medium">
+                    Coordinator
                   </span>
                 )}
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[165px] lg:max-w-[210px]">
+              <span className="text-[11px] text-[#A9B8DC] truncate max-w-[165px] lg:max-w-[200px]">
                 {user.role === 'coordinator'
                   ? user.email
                   : `${user.name} • Section ${user.section}`}
               </span>
             </div>
-            <div className="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-indigo-100 dark:bg-indigo-950/70 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full overflow-hidden border border-white/20 bg-white/10 flex items-center justify-center shrink-0">
               {user.profilePicture ? (
                 <img
                   src={user.profilePicture}
@@ -127,7 +129,7 @@ export default function Navbar({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                <span className="text-[11px] font-semibold text-white">
                   {getInitials(user.name)}
                 </span>
               )}
@@ -137,20 +139,24 @@ export default function Navbar({
           <button
             type="button"
             onClick={toggleDarkMode}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-[3px] border border-white/15 hover:bg-white/10 text-[#E2E8F0] hover:text-white vcc-interactive cursor-pointer"
             title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+            {darkMode ? (
+              <Sun className="w-4 h-4 text-amber-300" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#CBD5E1]" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={onLogout}
-            className="hidden sm:flex p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-semibold items-center gap-1.5 transition cursor-pointer"
+            className="hidden sm:flex p-2 sm:px-2.5 sm:py-1.5 rounded-[3px] border border-white/15 hover:bg-rose-500/15 hover:border-rose-400/40 text-[#CBD5E1] hover:text-rose-200 text-xs font-medium items-center gap-1.5 vcc-interactive cursor-pointer"
             title="Sign out"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
             <span className="hidden lg:inline">Logout</span>
           </button>
 
@@ -158,7 +164,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="md:hidden p-2 rounded-[3px] border border-white/15 hover:bg-white/10 text-white vcc-interactive cursor-pointer"
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -169,28 +175,26 @@ export default function Navbar({
 
       {/* Mobile Hamburger Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 space-y-2">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-indigo-100 dark:bg-indigo-950/70 flex items-center justify-center shrink-0">
-                {user.profilePicture ? (
-                  <img src={user.profilePicture} alt={user.name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
-                    {getInitials(user.name)}
-                  </span>
-                )}
-              </div>
-              <div className="text-xs">
-                <div className="font-bold text-slate-900 dark:text-white">{user.name}</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {user.regNo} • {user.role === 'coordinator' ? 'Coordinator' : `Sec ${user.section}`}
-                </div>
+        <div className="md:hidden border-t border-white/10 bg-[#101C3D] dark:bg-[#0D1526] px-4 py-3 space-y-2.5">
+          <div className="flex items-center gap-2.5 pb-2.5 border-b border-white/10">
+            <div className="w-8 h-8 rounded-full overflow-hidden border border-white/20 bg-white/10 flex items-center justify-center shrink-0">
+              {user.profilePicture ? (
+                <img src={user.profilePicture} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-[11px] font-semibold text-white">
+                  {getInitials(user.name)}
+                </span>
+              )}
+            </div>
+            <div className="text-xs min-w-0">
+              <div className="font-semibold text-white truncate">{user.name}</div>
+              <div className="text-[11px] text-[#A9B8DC] font-mono">
+                {user.regNo} • {user.role === 'coordinator' ? 'Coordinator' : `Sec ${user.section}`}
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="flex flex-col gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
@@ -198,15 +202,16 @@ export default function Navbar({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => selectTab(item.id)}
-                  className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${
+                  className={`px-3 py-2 rounded-[3px] text-xs font-medium flex items-center gap-2.5 text-left vcc-interactive cursor-pointer ${
                     active
-                      ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+                      ? 'bg-white/10 text-white border-l-2 border-[#818CF8]'
+                      : 'text-[#B6C2DC] hover:bg-white/[0.06] hover:text-white border-l-2 border-transparent'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
                 </button>
               );
             })}
@@ -218,10 +223,10 @@ export default function Navbar({
               setMobileMenuOpen(false);
               onLogout();
             }}
-            className="w-full px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            className="w-full px-3 py-2 rounded-[3px] border border-rose-400/35 text-rose-200 hover:bg-rose-500/15 text-xs font-medium flex items-center justify-center gap-1.5 vcc-interactive cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
-            Sign Out
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
           </button>
         </div>
       )}

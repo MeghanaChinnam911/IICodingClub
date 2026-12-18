@@ -561,7 +561,7 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 text-sm">
+      <div className="min-h-screen flex items-center justify-center vcc-main-bg text-[#64748B] dark:text-[#94A3B8] text-sm">
         Loading Vignan Coding Club DSA Portal...
       </div>
     );
@@ -579,7 +579,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen vcc-main-bg bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen vcc-main-bg text-[#101C3D] dark:text-[#F1F5F9] flex flex-col">
       {user.role === 'coordinator' ? (
         <CoordinatorNavbar
           user={user}

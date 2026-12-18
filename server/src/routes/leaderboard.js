@@ -69,11 +69,31 @@ function buildLeaderboard(students, allowedSections, problems) {
     return a.section - b.section;
   });
 
-  studentRankings.sort((a, b) => b.solved - a.solved || b.review - a.review);
+  studentRankings.sort(
+    (a, b) =>
+      b.solved - a.solved ||
+      b.review - a.review ||
+      String(a.regNo || '').localeCompare(String(b.regNo || ''))
+  );
+
+  // Assign shared competition ranks (1, 1, 3, ...) based on verified solved count
+  let currentRank = 0;
+  let prevSolved = null;
+  const rankedStudents = studentRankings.map((student, index) => {
+    if (prevSolved === null || student.solved !== prevSolved) {
+      currentRank = index + 1;
+      prevSolved = student.solved;
+    }
+    return {
+      ...student,
+      rank: currentRank,
+    };
+  });
 
   return {
     sections,
-    topStudents: studentRankings.slice(0, 15),
+    students: rankedStudents,
+    topStudents: rankedStudents.slice(0, 15),
     participantCount: students.length,
   };
 }

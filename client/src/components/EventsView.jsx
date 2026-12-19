@@ -38,7 +38,7 @@ function EventCard({ ev }) {
   const timeLabel = formatEventTime(ev.eventTime);
 
   return (
-    <article className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col transition hover:border-indigo-300 dark:hover:border-indigo-700">
+    <article className="vcc-panel overflow-hidden flex flex-col vcc-interactive hover:border-[#4F46E5]/50 dark:hover:border-[#818CF8]/50">
       {ev.posterUrl && (
         <div className="w-full h-48 sm:h-52 bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 overflow-hidden">
           <img
@@ -55,7 +55,7 @@ function EventCard({ ev }) {
             {ev.title}
           </h3>
           <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 ${
+            className={`px-2 py-0.5 rounded-[2px] text-[11px] font-medium border shrink-0 ${
               ev.isPast
                 ? 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
                 : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
@@ -93,7 +93,7 @@ function EventCard({ ev }) {
         </p>
 
         {ev.additionalInfo && (
-          <div className="p-3 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/30 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+          <div className="p-3 rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] bg-[#F7F8FC] dark:bg-[#182235] text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
             <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
             <span className="whitespace-pre-line">{ev.additionalInfo}</span>
           </div>
@@ -105,7 +105,7 @@ function EventCard({ ev }) {
               href={ev.registrationLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[3px] bg-[#4F46E5] hover:bg-[#4338CA] text-white text-xs font-medium vcc-interactive"
             >
               Register Now
               <ExternalLink className="w-3.5 h-3.5" />
@@ -155,7 +155,7 @@ export default function EventsView() {
 
   return (
     <div className="space-y-6">
-      <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+      <div className="vcc-panel p-5">
         <h2 className="vcc-heading-main text-lg sm:text-xl font-bold flex items-center gap-2">
           <CalendarDays className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
           Vignan Coding Club Events
@@ -166,7 +166,7 @@ export default function EventsView() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs sm:text-sm">
+        <div className="p-4 rounded-[3px] border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs sm:text-sm">
           {error}
         </div>
       )}
@@ -174,7 +174,7 @@ export default function EventsView() {
       {loading ? (
         <div className="py-14 text-center text-sm text-slate-500">Loading events...</div>
       ) : events.length === 0 ? (
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2 shadow-sm">
+        <div className="vcc-panel p-10 text-center space-y-2">
           <Sparkles className="w-8 h-8 text-indigo-500 mx-auto" />
           <p className="vcc-heading-section text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200">
             No events available right now. Stay tuned for upcoming events!

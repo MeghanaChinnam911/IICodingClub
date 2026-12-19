@@ -3,7 +3,8 @@ import {
   User as UserIcon,
   Mail,
   Link2,
-  ShieldCheck,
+  Hash,
+  Layers,
   Calendar,
   Edit3,
   Save,
@@ -13,7 +14,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
+  Clock,
 } from 'lucide-react';
+import ProgressDoughnut from './shared/ProgressDoughnut';
 
 const ALL_SECTIONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
@@ -81,6 +84,20 @@ async function resizeImageToDataUrl(file) {
   });
 }
 
+function InfoRow({ icon: Icon, label, children }) {
+  return (
+    <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
+      <dt className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 sm:w-48">
+        <Icon className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+        <span>{label}</span>
+      </dt>
+      <dd className="text-sm font-medium text-slate-800 dark:text-slate-100 sm:text-right break-words min-w-0 flex-1 flex flex-wrap sm:justify-end items-center gap-2">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
 export default function ProfileView({
   user,
   summary,
@@ -114,7 +131,11 @@ export default function ProfileView({
   const reviewCount = summary?.reviewCount ?? user?.progressCount?.review ?? 0;
   const notStartedCount =
     summary?.notStartedCount ?? Math.max(0, totalProblems - solvedCount - reviewCount);
-  const completionPct = totalProblems ? Math.round((solvedCount / totalProblems) * 100) : 0;
+
+  const solvedSubtext =
+    summary?.beginner && summary.beginner.totalProblems > 0
+      ? `Beg ${summary.beginner.solvedCount}/${summary.beginner.totalProblems} • Adv ${summary.advanced?.solvedCount ?? 0}/${summary.advanced?.totalProblems ?? 100}`
+      : 'Verified Accepted';
 
   const syncInfo = user?.leetcodeSync || {};
   const hasLinkedLc = Boolean(user?.leetcodeUsername);
@@ -204,12 +225,12 @@ export default function ProfileView({
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header Card */}
-      <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+    <div className="max-w-4xl mx-auto space-y-5 vcc-fade-in">
+      {/* Compact Profile Header */}
+      <section className="vcc-panel px-5 sm:px-6 py-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-indigo-200 dark:border-indigo-800 bg-indigo-100 dark:bg-indigo-950/70 flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full overflow-hidden border border-[#D8DEE8] dark:border-[#293548] bg-[#EEF1F6] dark:bg-[#182235] flex items-center justify-center shrink-0">
               {(isEditing ? profilePicture : user?.profilePicture) ? (
                 <img
                   src={isEditing ? profilePicture : user.profilePicture}
@@ -217,35 +238,46 @@ export default function ProfileView({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-xl sm:text-2xl font-extrabold text-indigo-700 dark:text-indigo-300">
+                <span className="text-lg sm:text-xl font-semibold text-[#101C3D] dark:text-[#F1F5F9]">
                   {getInitials(user?.name)}
                 </span>
               )}
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="vcc-heading-main text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <h1 className="vcc-heading-main text-xl sm:text-[24px] font-semibold truncate">
                   {user?.name}
-                </h2>
+                </h1>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
+                  className={`text-[12px] font-medium ${
                     isCoordinator
-                      ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
-                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                      ? 'text-[#4F46E5] dark:text-[#818CF8]'
+                      : 'text-emerald-600 dark:text-emerald-400'
                   }`}
                 >
                   {isCoordinator ? 'Coordinator' : 'Student Member'}
                 </span>
               </div>
-              <p className="vcc-text-secondary text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Reg No: <span className="font-mono font-semibold">{user?.regNo}</span>
-                {!isCoordinator && ` • Batch ${studentBatch} • Section ${user?.section}`}
-              </p>
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
+                  {user?.regNo}
+                </span>
+                {!isCoordinator && (
+                  <>
+                    <span aria-hidden="true">•</span>
+                    <span>Batch {studentBatch}</span>
+                    <span aria-hidden="true">•</span>
+                    <span>Section {user?.section}</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            {!isEditing && (
+          {!isEditing && (
+            <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -257,73 +289,81 @@ export default function ProfileView({
                   setFeedback(null);
                   setIsEditing(true);
                 }}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                className="px-3.5 py-2 rounded-[3px] bg-[#4F46E5] hover:bg-[#4338CA] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] text-white text-xs font-medium inline-flex items-center gap-1.5 vcc-interactive cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 Edit Profile
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {feedback && (
           <div
-            className={`mt-4 px-3.5 py-2.5 rounded-xl border text-xs font-medium ${
+            className={`mt-4 px-3.5 py-2 rounded-[3px] border text-xs font-medium vcc-fade-in ${
               feedback.type === 'ok'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-                : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/80 text-emerald-700 dark:text-emerald-300'
+                : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300'
             }`}
           >
             {feedback.text}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Personal Progress Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div className="vcc-text-secondary text-xs text-slate-500">Completion</div>
-          <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">
-            {completionPct}%
+      {/* Consolidated Progress Visualization */}
+      <section className="vcc-panel px-5 sm:px-6 py-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h2 className="vcc-heading-section text-base sm:text-[18px] font-semibold">
+              Curriculum Progress
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              <strong className="text-slate-900 dark:text-white tabular-nums">{solvedCount}</strong>{' '}
+              of{' '}
+              <strong className="text-slate-900 dark:text-white tabular-nums">{totalProblems}</strong>{' '}
+              curriculum problems solved.
+            </p>
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{totalProblems} Curriculum</div>
-        </div>
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 p-4 shadow-sm">
-          <div className="text-xs text-emerald-700 dark:text-emerald-400">Solved</div>
-          <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
-            {solvedCount}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            {summary?.beginner && summary.beginner.totalProblems > 0
-              ? `Beg ${summary.beginner.solvedCount}/${summary.beginner.totalProblems} • Adv ${summary.advanced?.solvedCount ?? 0}/${summary.advanced?.totalProblems ?? 100}`
-              : 'Verified Accepted'}
-          </div>
-        </div>
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-orange-200 dark:border-orange-900/60 p-4 shadow-sm">
-          <div className="text-xs text-orange-700 dark:text-orange-400">Need Review</div>
-          <div className="text-2xl font-extrabold text-orange-700 dark:text-orange-300 mt-1">
-            {reviewCount}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">In Progress</div>
-        </div>
-        <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div className="vcc-text-secondary text-xs text-slate-500">Not Started</div>
-          <div className="text-2xl font-extrabold text-slate-800 dark:text-slate-200 mt-1">
-            {notStartedCount}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Remaining</div>
-        </div>
-      </div>
 
-      {/* View or Edit Details Card */}
-      <div className="vcc-card bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
-        <h3 className="vcc-heading-section text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-          <UserIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-          {isEditing ? 'Edit Personal Information' : 'Member Profile & Registration Details'}
-        </h3>
+          <ProgressDoughnut
+            total={totalProblems}
+            solved={solvedCount}
+            review={reviewCount}
+            notStarted={notStartedCount}
+            size={136}
+            strokeWidth={12}
+            showSubtexts={true}
+            solvedSubtext={solvedSubtext}
+          />
+        </div>
+      </section>
+
+      {/* Structured Member Information / Edit Form */}
+      <section className="vcc-panel px-5 sm:px-6 py-5">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E5EAF2] dark:border-[#293548]">
+          <h2 className="vcc-heading-section text-base sm:text-[18px] font-semibold">
+            {isEditing ? 'Edit Personal Information' : 'Member Information'}
+          </h2>
+          {!isEditing && hasLinkedLc && onSyncNow && (
+            <button
+              type="button"
+              disabled={syncingLc}
+              onClick={onSyncNow}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] hover:bg-[#F7F8FC] dark:hover:bg-[#182235] text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] vcc-interactive cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 ${
+                  syncingLc ? 'animate-spin' : ''
+                }`}
+              />
+              <span>{syncingLc ? 'Syncing...' : 'Sync LeetCode'}</span>
+            </button>
+          )}
+        </div>
 
         {isEditing ? (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4 pt-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label
@@ -340,7 +380,7 @@ export default function ProfileView({
                   maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="vcc-input w-full px-3 py-2 text-sm"
                 />
               </div>
 
@@ -356,7 +396,7 @@ export default function ProfileView({
                     id="profile-edit-section"
                     value={section}
                     onChange={(e) => setSection(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="vcc-input w-full px-3 py-2 text-sm"
                   >
                     {ALL_SECTIONS.map((sec) => (
                       <option key={sec} value={sec}>
@@ -382,7 +422,7 @@ export default function ProfileView({
                   placeholder="Enter public LeetCode username (leave blank to unlink)"
                   pattern="[A-Za-z0-9_\-]{1,30}"
                   title="Public LeetCode username (letters, numbers, _ or -)"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="vcc-input w-full px-3 py-2 text-sm"
                 />
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                   Must be unique. Saving rebuilds and syncs progress from the newly entered account.
@@ -404,7 +444,7 @@ export default function ProfileView({
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="vcc-input w-full px-3 py-2 text-sm"
                     />
                   </div>
 
@@ -417,11 +457,11 @@ export default function ProfileView({
                         <img
                           src={profilePicture}
                           alt="Selected profile preview"
-                          className="w-9 h-9 rounded-lg object-cover border border-slate-300 dark:border-slate-700 shrink-0"
+                          className="w-9 h-9 rounded-full object-cover border border-[#D8DEE8] dark:border-[#293548] shrink-0"
                         />
                       )}
-                      <label className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
-                        <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <label className="px-3 py-2 rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] bg-[#F7F8FC] dark:bg-[#182235] hover:bg-[#EEF1F6] dark:hover:bg-[#1E2A40] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer vcc-interactive">
+                        <Camera className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#818CF8]" />
                         Upload Photo
                         <input
                           type="file"
@@ -434,7 +474,7 @@ export default function ProfileView({
                         <button
                           type="button"
                           onClick={() => setProfilePicture('')}
-                          className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+                          className="px-3 py-2 rounded-[3px] border border-rose-300 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-medium inline-flex items-center gap-1 cursor-pointer vcc-interactive"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           Remove
@@ -448,32 +488,35 @@ export default function ProfileView({
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Registered Email Address (Read-Only)
                   </label>
-                  <div className="px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 break-all">
+                  <div className="px-3 py-2 text-sm rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] bg-[#F7F8FC] dark:bg-[#182235] text-[#64748B] dark:text-[#94A3B8] break-all">
                     {user?.email}
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 grid sm:grid-cols-3 gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <div>
-                <span className="font-semibold">Registration No:</span>{' '}
-                <span className="font-mono">{user?.regNo}</span>
-              </div>
-              <div>
-                <span className="font-semibold">Account Role:</span> {user?.role}
-              </div>
-              <div>
-                <span className="font-semibold">Assigned Batch:</span> Batch {studentBatch}
-              </div>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                Registration No:{' '}
+                <strong className="font-mono text-slate-700 dark:text-slate-200">{user?.regNo}</strong>
+              </span>
+              <span>
+                Role: <strong className="text-slate-700 dark:text-slate-200 capitalize">{user?.role}</strong>
+              </span>
+              {!isCoordinator && (
+                <span>
+                  Assigned Batch:{' '}
+                  <strong className="text-slate-700 dark:text-slate-200">Batch {studentBatch}</strong>
+                </span>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 disabled={saving}
                 onClick={handleCancelEdit}
-                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] text-xs font-medium hover:bg-[#F7F8FC] dark:hover:bg-[#182235] inline-flex items-center gap-1.5 vcc-interactive cursor-pointer disabled:opacity-50"
               >
                 <X className="w-3.5 h-3.5" />
                 Cancel
@@ -481,89 +524,78 @@ export default function ProfileView({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                className="px-4 py-2 rounded-[3px] bg-[#4F46E5] hover:bg-[#4338CA] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5 vcc-interactive cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                {saving ? 'Saving Changes...' : 'Save Changes'}
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </div>
           </form>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-4 text-sm">
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <UserIcon className="w-3.5 h-3.5" /> Full Name
-              </div>
-              <div className="font-semibold text-slate-900 dark:text-white mt-1">{user?.name}</div>
-            </div>
+          <dl className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <InfoRow icon={UserIcon} label="Full Name">
+              <span>{user?.name}</span>
+            </InfoRow>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" /> Registered Email
-              </div>
-              <div className="font-semibold text-slate-900 dark:text-white mt-1 break-all">
-                {user?.email}
-              </div>
-            </div>
+            <InfoRow icon={Mail} label="Registered Email">
+              <span className="break-all">{user?.email}</span>
+            </InfoRow>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Link2 className="w-3.5 h-3.5" /> LeetCode Username
-              </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="font-mono font-semibold text-slate-900 dark:text-white">
-                  {hasLinkedLc ? `@${user.leetcodeUsername}` : 'Not Connected'}
+            <InfoRow icon={Hash} label="Registration Number">
+              <span className="font-mono">{user?.regNo}</span>
+            </InfoRow>
+
+            {!isCoordinator && (
+              <>
+                <InfoRow icon={Layers} label="Batch">
+                  <span>Batch {studentBatch}</span>
+                </InfoRow>
+
+                <InfoRow icon={Layers} label="Section">
+                  <span>Section {user?.section}</span>
+                </InfoRow>
+              </>
+            )}
+
+            <InfoRow icon={Link2} label="LeetCode Account">
+              <span className="font-mono">
+                {hasLinkedLc ? `@${user.leetcodeUsername}` : 'Not Connected'}
+              </span>
+              {hasLinkedLc && (
+                <span
+                  className={`inline-flex items-center gap-1 text-xs font-medium ${
+                    isLcUnavailable
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {isLcUnavailable ? (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5" /> Sync Unavailable
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Connected
+                    </>
+                  )}
                 </span>
-                {hasLinkedLc && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                      isLcUnavailable
-                        ? 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
-                        : 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-                    }`}
-                  >
-                    {isLcUnavailable ? (
-                      <>
-                        <AlertTriangle className="w-3 h-3" /> Sync Unavailable
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-3 h-3" /> Active Sync
-                      </>
-                    )}
-                  </span>
-                )}
-              </div>
-            </div>
+              )}
+            </InfoRow>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" /> Registration Details
-              </div>
-              <div className="font-semibold text-slate-900 dark:text-white mt-1">
-                {user?.regNo} •{' '}
-                {isCoordinator
-                  ? 'Program Coordinator'
-                  : `Batch ${studentBatch} • Section ${user?.section}`}
-              </div>
-            </div>
+            <InfoRow icon={Calendar} label="Registered On">
+              <span className="text-slate-600 dark:text-slate-300 font-normal">
+                {formatDateTime(user?.createdAt)}
+              </span>
+            </InfoRow>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 sm:col-span-2">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5" /> Activity &amp; Sync Timestamps
-              </div>
-              <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                <span>
-                  Registered: <strong>{formatDateTime(user?.createdAt)}</strong>
-                </span>
-                <span>
-                  Last LeetCode Sync: <strong>{formatDateTime(syncInfo.lastSyncedAt)}</strong>
-                </span>
-              </div>
-            </div>
-          </div>
+            <InfoRow icon={Clock} label="Last LeetCode Sync">
+              <span className="text-slate-600 dark:text-slate-300 font-normal">
+                {formatDateTime(syncInfo.lastSyncedAt)}
+              </span>
+            </InfoRow>
+          </dl>
         )}
-      </div>
+      </section>
     </div>
   );
 }

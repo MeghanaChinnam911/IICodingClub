@@ -1,21 +1,17 @@
 import { useState } from 'react';
 import {
-  BookOpen,
-  Compass,
-  Trophy,
-  CheckCircle2,
   ArrowRight,
   Sun,
   Moon,
-  Sparkles,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { apiRequest } from '../utils/api';
 import ClubLogo from './ClubLogo';
-import Footer from './Footer';
 
 const ALL_SECTIONS = Array.from({ length: 18 }, (_, i) => i + 1);
 
-export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOnline = true }) {
+export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [regNo, setRegNo] = useState('');
   const [name, setName] = useState('');
@@ -23,9 +19,18 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
   const [section, setSection] = useState(1);
   const [leetcodeUsername, setLeetcodeUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const currentYear = new Date().getFullYear();
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError('');
+    setShowPassword(false);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -57,188 +62,204 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-      {/* Top Bar */}
-      <header className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <ClubLogo darkMode={darkMode} className="h-11 sm:h-12 w-auto" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="vcc-heading-main font-extrabold text-sm sm:text-base tracking-wide leading-tight uppercase">
-                  VIGNAN CODING CLUB
-                </h1>
-                <span
-                  className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider border ${
-                    isOnline
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                      : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
-                    }`}
-                  />
-                  {isOnline ? 'ONLINE' : 'OFFLINE'}
-                </span>
-              </div>
-              <p className="text-[10px] sm:text-[11px] font-semibold tracking-widest text-indigo-600 dark:text-indigo-400 uppercase">
-                LEARN • CODE • GROW
-              </p>
+    <div className="min-h-screen vcc-main-bg grid lg:grid-cols-12">
+      {/* Left Branding Panel — Deep Navy with subtle technical grid */}
+      <aside className="vcc-auth-grid relative lg:col-span-5 text-white flex flex-col justify-between px-6 py-7 sm:px-10 sm:py-10 lg:px-12 lg:py-12 border-b lg:border-b-0 lg:border-r border-[#1D2E59]">
+        {/* Brand Identity */}
+        <div className="flex items-center gap-3.5">
+          <ClubLogo darkMode={true} className="h-11 sm:h-12 w-auto" />
+          <div className="leading-tight">
+            <div className="font-bold text-sm sm:text-base tracking-wide text-white uppercase">
+              Vignan Coding Club
+            </div>
+            <div className="text-[11px] font-medium tracking-[0.18em] text-[#A9B8DC] uppercase mt-0.5">
+              Learn • Code • Grow
             </div>
           </div>
+        </div>
+
+        {/* Minimal Center Heading & Key Curriculum Metrics */}
+        <div className="mt-8 lg:mt-0 space-y-6 max-w-md">
+          <h1 className="text-2xl sm:text-[28px] lg:text-[32px] font-semibold tracking-tight leading-[1.2] text-white">
+            Structured DSA Practice for Vignan Students.
+          </h1>
+
+          <div className="flex items-center gap-8 pt-5 border-t border-white/15">
+            <div>
+              <div className="font-mono text-2xl sm:text-[28px] font-semibold text-white tabular-nums leading-none">
+                10
+              </div>
+              <div className="text-xs text-[#A9B8DC] mt-1.5">
+                DSA Topics
+              </div>
+            </div>
+
+            <div className="h-9 w-px bg-white/15" aria-hidden="true" />
+
+            <div>
+              <div className="font-mono text-2xl sm:text-[28px] font-semibold text-white tabular-nums leading-none">
+                100
+              </div>
+              <div className="text-xs text-[#A9B8DC] mt-1.5">
+                Curated Problems
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Minimal Structural Footer Line (Desktop) */}
+        <div className="hidden lg:flex items-center justify-between text-xs text-[#8FA1C9] pt-8">
+          <span>Vignan Foundation for Science, Technology &amp; Research</span>
+        </div>
+      </aside>
+
+      {/* Right Authentication Panel — Clean & Distraction-Free */}
+      <main className="lg:col-span-7 flex flex-col justify-between bg-white dark:bg-[#111827] px-6 py-6 sm:px-10 lg:px-14">
+        {/* Top Utility Row: Theme Toggle */}
+        <div className="flex items-center justify-end">
           <button
+            type="button"
             onClick={toggleDarkMode}
-            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-            aria-label="Toggle theme"
+            className="p-2 rounded-[3px] border border-[#D8DEE8] dark:border-[#293548] bg-white dark:bg-[#182235] hover:bg-[#F7F8FC] dark:hover:bg-[#1E2A40] text-[#101C3D] dark:text-[#F1F5F9] vcc-interactive cursor-pointer"
+            title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+            {darkMode ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 text-[#101C3D]" />
+            )}
           </button>
         </div>
-      </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 lg:py-8 grid lg:grid-cols-12 gap-8 items-center">
-        {/* Left Official Program Overview */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-            <Sparkles className="w-3.5 h-3.5" />
-            10 DSA Topics • 100 LeetCode Problems
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Structured DSA Practice for Every Vignan Student
-            </h2>
-            <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
-              Follow the official Vignan Coding Club curriculum, study core algorithmic concepts across 10 structured topics, launch curated LeetCode problems directly, and track your mastery alongside peers.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-start gap-3 shadow-sm">
-              <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">100 Curated Problems</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Categorized across 10 progressive topics with direct LeetCode navigation.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-start gap-3 shadow-sm">
-              <Compass className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">Concept-First Syllabus</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Clear definitions, when & why to apply each pattern, applications, and algorithmic steps.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-start gap-3 shadow-sm">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">Personal Progress Tracker</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Mark problems as Solved or Needs Review with live module-by-module completion bars.
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-start gap-3 shadow-sm">
-              <Trophy className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-bold text-slate-900 dark:text-white">Peer & Overall Leaderboard</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Compare progress within your peer group and across all sections.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Auth Card */}
-        <div className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-7 space-y-5">
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        {/* Centered Form Area */}
+        <div className="w-full max-w-[420px] mx-auto my-8 lg:my-auto space-y-6 vcc-fade-in">
+          {/* Underline Text Tabs */}
+          <div
+            role="tablist"
+            aria-label="Authentication mode"
+            className="flex items-center gap-6 border-b border-[#D8DEE8] dark:border-[#293548]"
+          >
             <button
               type="button"
-              onClick={() => {
-                setMode('login');
-                setError('');
-              }}
-              className={`py-2 text-sm font-semibold rounded-lg transition cursor-pointer ${
+              role="tab"
+              aria-selected={mode === 'login'}
+              onClick={() => switchMode('login')}
+              className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'text-[#101C3D] dark:text-[#F1F5F9] font-semibold'
+                  : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#101C3D] dark:hover:text-[#F1F5F9]'
               }`}
             >
               Sign In
+              <span
+                className={`absolute left-0 right-0 -bottom-px h-[2px] bg-[#4F46E5] dark:bg-[#818CF8] transition-transform duration-200 origin-left ${
+                  mode === 'login' ? 'scale-x-100' : 'scale-x-0'
+                }`}
+                aria-hidden="true"
+              />
             </button>
+
             <button
               type="button"
-              onClick={() => {
-                setMode('register');
-                setError('');
-              }}
-              className={`py-2 text-sm font-semibold rounded-lg transition cursor-pointer ${
+              role="tab"
+              aria-selected={mode === 'register'}
+              onClick={() => switchMode('register')}
+              className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'text-[#101C3D] dark:text-[#F1F5F9] font-semibold'
+                  : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#101C3D] dark:hover:text-[#F1F5F9]'
               }`}
             >
               Student Register
+              <span
+                className={`absolute left-0 right-0 -bottom-px h-[2px] bg-[#4F46E5] dark:bg-[#818CF8] transition-transform duration-200 origin-left ${
+                  mode === 'register' ? 'scale-x-100' : 'scale-x-0'
+                }`}
+                aria-hidden="true"
+              />
             </button>
           </div>
 
+          {/* Heading */}
+          <div className="space-y-1">
+            <h2 className="vcc-heading-main text-2xl font-semibold tracking-tight">
+              {mode === 'login' ? 'Welcome back.' : 'Create student account.'}
+            </h2>
+            <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+              {mode === 'login'
+                ? 'Sign in with your registration number or email.'
+                : 'Register using your Vignan registration details.'}
+            </p>
+          </div>
+
+          {/* Error Banner */}
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium">
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 rounded-[3px] border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-medium vcc-fade-in"
+            >
               {error}
             </div>
           )}
 
+          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'login' ? (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label
+                  htmlFor="auth-identifier"
+                  className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+                >
                   Registration No or Email
                 </label>
                 <input
+                  id="auth-identifier"
+                  name="identifier"
                   type="text"
+                  autoComplete="username"
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="251FA04001 or vu.251fa04001@gmail.com"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="vcc-input w-full px-3 py-2 text-sm"
                 />
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label
+                      htmlFor="auth-regno"
+                      className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+                    >
                       Registration No
                     </label>
                     <input
+                      id="auth-regno"
+                      name="regNo"
                       type="text"
                       required
                       value={regNo}
                       onChange={(e) => setRegNo(e.target.value.toUpperCase())}
                       pattern="251FA04[A-Za-z0-9]{3}"
                       maxLength={10}
-                      title="Format: 251FA04XXX (e.g. 251FA04001)"
-                      placeholder="251FA04001"
-                      className="w-full px-3.5 py-2.5 text-sm font-mono uppercase rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      title="Format: 251FA04XXX"
+                      className="vcc-input w-full px-3 py-2 text-sm font-mono uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Section (1 to 18)
+                    <label
+                      htmlFor="auth-section"
+                      className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+                    >
+                      Section
                     </label>
                     <select
+                      id="auth-section"
+                      name="section"
                       value={section}
                       onChange={(e) => setSection(Number(e.target.value))}
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="vcc-input w-full px-3 py-2 text-sm"
                     >
                       {ALL_SECTIONS.map((s) => (
                         <option key={s} value={s}>
@@ -250,92 +271,135 @@ export default function AuthView({ onAuthSuccess, darkMode, toggleDarkMode, isOn
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="auth-name"
+                    className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+                  >
                     Student Name
                   </label>
                   <input
+                    id="auth-name"
+                    name="name"
                     type="text"
+                    autoComplete="name"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="vcc-input w-full px-3 py-2 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label
+                    htmlFor="auth-email"
+                    className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+                  >
                     Email Address
                   </label>
                   <input
+                    id="auth-email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="vu.251fa04001@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="vcc-input w-full px-3 py-2 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    LeetCode Username <span className="font-normal text-slate-400">(Optional)</span>
+                  <label
+                    htmlFor="auth-leetcode"
+                    className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+                  >
+                    LeetCode Username{' '}
+                    <span className="font-normal text-[#64748B] dark:text-[#94A3B8]">
+                      (Optional)
+                    </span>
                   </label>
                   <input
+                    id="auth-leetcode"
+                    name="leetcodeUsername"
                     type="text"
                     value={leetcodeUsername}
                     onChange={(e) => setLeetcodeUsername(e.target.value)}
                     pattern="[A-Za-z0-9_\-]{1,30}"
                     title="Public LeetCode username (letters, numbers, _ or -)"
-                    placeholder="e.g. rahul_dsa"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="vcc-input w-full px-3 py-2 text-sm font-mono"
                   />
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                    Used for automatic extension-free progress sync (no LeetCode password needed).
+                  <p className="text-[12px] text-[#64748B] dark:text-[#94A3B8] mt-1">
+                    Used for automatic progress synchronization. No LeetCode password required.
                   </p>
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label
+                htmlFor="auth-password"
+                className="block text-xs font-medium text-[#101C3D] dark:text-[#E2E8F0] mb-1.5"
+              >
                 Password
               </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="vcc-input w-full pl-3 pr-10 py-2 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] dark:text-[#94A3B8] hover:text-[#101C3D] dark:hover:text-[#F1F5F9] transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              {mode === 'register' && (
+                <p className="text-[12px] text-[#64748B] dark:text-[#94A3B8] mt-1">
+                  Minimum 8 characters.
+                </p>
+              )}
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-[3px] bg-[#4F46E5] hover:bg-[#4338CA] dark:bg-[#4F46E5] dark:hover:bg-[#6366F1] disabled:opacity-60 text-white font-medium text-sm flex items-center justify-center gap-2 vcc-interactive cursor-pointer mt-2"
             >
               {loading
                 ? 'Please wait...'
                 : mode === 'login'
-                ? 'Sign In to Portal'
-                : 'Create Student Account'}
-              <ArrowRight className="w-4 h-4" />
+                ? 'Sign In'
+                : 'Create Account'}
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </form>
         </div>
-      </main>
 
-      <Footer
-        darkMode={darkMode}
-        isAuthenticated={false}
-        onSelectSignIn={() => {
-          setMode('login');
-          setError('');
-        }}
-      />
+        {/* Minimal Essential Footer */}
+        <footer className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-[#E5EAF2] dark:border-[#1F2B42] text-xs text-[#64748B] dark:text-[#94A3B8]">
+          <span>© {currentYear} Vignan Coding Club</span>
+          <a
+            href="mailto:vfstrcodingclubofficial@gmail.com"
+            className="hover:text-[#4F46E5] dark:hover:text-[#818CF8] transition-colors"
+          >
+            vfstrcodingclubofficial@gmail.com
+          </a>
+        </footer>
+      </main>
     </div>
   );
 }

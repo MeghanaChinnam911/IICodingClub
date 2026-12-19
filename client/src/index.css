@@ -1,77 +1,374 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================================
+   Vignan Coding Club — Centralized Design System Tokens (Phase 2)
+   Inspired by GitHub, Linear, Vercel, and LeetCode
+   ============================================================================ */
+
 :root {
   color-scheme: light;
-  --vcc-bg: #F5F7FB;
+
+  /* Core Brand & Surfaces (Light Mode) */
+  --vcc-navy: #101C3D;
+  --vcc-navy-subtle: #1A2B56;
+  --vcc-accent: #4F46E5;
+  --vcc-accent-hover: #4338CA;
+  --vcc-accent-blue: #2563EB;
+
+  --vcc-bg: #EEF1F6;
   --vcc-card: #FFFFFF;
-  --vcc-heading-main: #172554;
-  --vcc-heading-module: #1E293B;
+  --vcc-surface-subtle: #F7F8FC;
+  --vcc-surface-hover: #E8ECF4;
+  --vcc-row-alt: #F7F8FC;
+  --vcc-row-hover: #EDF0F7;
+
+  /* Typography */
+  --vcc-heading-main: #101C3D;
+  --vcc-heading-module: #101C3D;
   --vcc-heading-section: #1E293B;
-  --vcc-text-primary: #334155;
+  --vcc-text-primary: #101C3D;
   --vcc-text-secondary: #64748B;
-  --vcc-border: #E2E8F0;
+
+  /* Borders & Dividers */
+  --vcc-border: #D8DEE8;
+  --vcc-border-subtle: #E5EAF2;
+  --vcc-border-strong: #BFC8D8;
+
+  /* Structural Navigation Bar (Deep Navy in both themes) */
+  --vcc-nav-bg: #101C3D;
+  --vcc-nav-border: #1D2E59;
+  --vcc-nav-text: #F8FAFC;
+  --vcc-nav-muted: #B6C2DC;
+  --vcc-nav-hover: rgba(255, 255, 255, 0.08);
+  --vcc-nav-indicator: #818CF8;
+
+  /* Data Visualization */
+  --vcc-chart-solved: #10B981;
+  --vcc-chart-review: #F97316;
+  --vcc-chart-not-started: #CBD5E1;
+  --vcc-chart-track: #E2E8F0;
+
+  /* Restrained Accent Highlights */
+  --vcc-accent-soft: rgba(79, 70, 229, 0.07);
+  --vcc-accent-border: rgba(79, 70, 229, 0.28);
+
+  /* Global Border Radius Scale */
+  --vcc-radius-panel: 3px;
+  --vcc-radius-control: 3px;
+  --vcc-radius-modal: 5px;
+  --vcc-radius-nav: 2px;
 }
 
 :root.dark {
   color-scheme: dark;
+
+  /* Core Brand & Surfaces (Dark Mode) */
+  --vcc-navy: #0B1120;
+  --vcc-navy-subtle: #151F35;
+  --vcc-accent: #818CF8;
+  --vcc-accent-hover: #6366F1;
+  --vcc-accent-blue: #60A5FA;
+
+  --vcc-bg: #0B1120;
+  --vcc-card: #111827;
+  --vcc-surface-subtle: #182235;
+  --vcc-surface-hover: #1E2A40;
+  --vcc-row-alt: rgba(24, 34, 53, 0.55);
+  --vcc-row-hover: rgba(41, 53, 72, 0.55);
+
+  /* Typography */
+  --vcc-heading-main: #F1F5F9;
+  --vcc-heading-module: #F1F5F9;
+  --vcc-heading-section: #E2E8F0;
+  --vcc-text-primary: #F1F5F9;
+  --vcc-text-secondary: #94A3B8;
+
+  /* Borders & Dividers */
+  --vcc-border: #293548;
+  --vcc-border-subtle: rgba(41, 53, 72, 0.72);
+  --vcc-border-strong: #3A4A63;
+
+  /* Structural Navigation Bar */
+  --vcc-nav-bg: #0D1526;
+  --vcc-nav-border: #1F2B42;
+  --vcc-nav-text: #F1F5F9;
+  --vcc-nav-muted: #94A3B8;
+  --vcc-nav-hover: rgba(255, 255, 255, 0.06);
+  --vcc-nav-indicator: #818CF8;
+
+  /* Data Visualization */
+  --vcc-chart-solved: #34D399;
+  --vcc-chart-review: #FB923C;
+  --vcc-chart-not-started: #334155;
+  --vcc-chart-track: #1E293B;
+
+  /* Restrained Accent Highlights */
+  --vcc-accent-soft: rgba(129, 140, 248, 0.14);
+  --vcc-accent-border: rgba(129, 140, 248, 0.35);
 }
 
 @layer base {
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-  code, pre, .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  :where(:root:not(.dark)) body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     background-color: var(--vcc-bg);
     color: var(--vcc-text-primary);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
-  :where(:root:not(.dark)) :is(h1, h2) {
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  h1, h2 {
     color: var(--vcc-heading-main);
+    letter-spacing: -0.02em;
   }
-  :where(:root:not(.dark)) :is(h3, h4) {
+
+  h3, h4 {
     color: var(--vcc-heading-module);
+    letter-spacing: -0.01em;
+  }
+
+  /* Consistent accessible focus indicators */
+  :focus-visible {
+    outline: 2px solid var(--vcc-accent);
+    outline-offset: 2px;
   }
 }
 
 @layer utilities {
-  :where(:root:not(.dark)) .vcc-main-bg,
+  .vcc-main-bg {
+    background-color: var(--vcc-bg);
+  }
+
+  .vcc-card {
+    background-color: var(--vcc-card);
+    border-color: var(--vcc-border);
+  }
+
+  .vcc-surface-subtle {
+    background-color: var(--vcc-surface-subtle);
+  }
+
+  .vcc-border {
+    border-color: var(--vcc-border);
+  }
+
+  .vcc-heading-main {
+    color: var(--vcc-heading-main);
+  }
+
+  .vcc-heading-module {
+    color: var(--vcc-heading-module);
+  }
+
+  .vcc-heading-section {
+    color: var(--vcc-heading-section);
+  }
+
+  .vcc-text-primary {
+    color: var(--vcc-text-primary);
+  }
+
+  .vcc-text-secondary {
+    color: var(--vcc-text-secondary);
+  }
+
+  /* Light mode consistency mappings for legacy Tailwind surface/text classes */
   :where(:root:not(.dark)) .bg-slate-50 {
     background-color: var(--vcc-bg);
   }
 
-  :where(:root:not(.dark)) .vcc-card,
   :where(:root:not(.dark)) .bg-white {
     background-color: var(--vcc-card);
   }
 
-  :where(:root:not(.dark)) .vcc-border,
   :where(:root:not(.dark)) .border-slate-200 {
     border-color: var(--vcc-border);
   }
 
-  :where(:root:not(.dark)) .vcc-heading-main {
-    color: var(--vcc-heading-main);
-  }
-
-  :where(:root:not(.dark)) .vcc-heading-module {
-    color: var(--vcc-heading-module);
-  }
-
-  :where(:root:not(.dark)) .vcc-heading-section {
-    color: var(--vcc-heading-section);
-  }
-
-  :where(:root:not(.dark)) .vcc-text-primary,
   :where(:root:not(.dark)) .text-slate-700,
   :where(:root:not(.dark)) .text-slate-800 {
     color: var(--vcc-text-primary);
   }
 
-  :where(:root:not(.dark)) .vcc-text-secondary,
   :where(:root:not(.dark)) .text-slate-500 {
     color: var(--vcc-text-secondary);
+  }
+
+  /* Dark mode consistency for core surfaces */
+  :where(:root.dark) .dark\:bg-slate-950 {
+    background-color: var(--vcc-bg);
+  }
+
+  :where(:root.dark) .dark\:bg-slate-900 {
+    background-color: var(--vcc-card);
+  }
+
+  :where(:root.dark) .dark\:border-slate-800 {
+    border-color: var(--vcc-border);
+  }
+
+  /* Structural Navy Navbar */
+  .vcc-navbar {
+    background-color: var(--vcc-nav-bg);
+    border-color: var(--vcc-nav-border);
+    color: var(--vcc-nav-text);
+  }
+
+  .vcc-nav-link {
+    position: relative;
+    color: var(--vcc-nav-muted);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .vcc-nav-link:hover {
+    color: var(--vcc-nav-text);
+    background-color: var(--vcc-nav-hover);
+  }
+
+  .vcc-nav-link[data-active="true"] {
+    color: #FFFFFF;
+  }
+
+  .vcc-nav-link::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -1px;
+    height: 2px;
+    background-color: var(--vcc-nav-indicator);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .vcc-nav-link[data-active="true"]::after {
+    transform: scaleX(1);
+  }
+
+  /* Subtle technical grid background for Auth branding panel */
+  .vcc-auth-grid {
+    background-color: #101C3D;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  :root.dark .vcc-auth-grid {
+    background-color: #0D1733;
+    background-image:
+      linear-gradient(to right, rgba(129, 140, 248, 0.065) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(129, 140, 248, 0.065) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  /* Sharper standardized inputs & selects */
+  .vcc-input {
+    border-radius: var(--vcc-radius-control);
+    border: 1px solid var(--vcc-border);
+    background-color: var(--vcc-card);
+    color: var(--vcc-text-primary);
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+
+  .vcc-input:hover {
+    border-color: var(--vcc-border-strong);
+  }
+
+  .vcc-input:focus {
+    outline: none;
+    border-color: var(--vcc-accent);
+    box-shadow: 0 0 0 2px var(--vcc-accent-soft);
+  }
+
+  /* Table / row surface tokens */
+  .vcc-row-alt:nth-child(even) {
+    background-color: var(--vcc-row-alt);
+  }
+
+  .vcc-row-hover {
+    transition: background-color 150ms ease;
+  }
+
+  .vcc-row-hover:hover {
+    background-color: var(--vcc-row-hover);
+  }
+
+  .vcc-self-row {
+    background-color: var(--vcc-accent-soft);
+  }
+
+  .vcc-self-row:hover {
+    background-color: rgba(79, 70, 229, 0.11);
+  }
+
+  :root.dark .vcc-self-row:hover {
+    background-color: rgba(129, 140, 248, 0.2);
+  }
+
+  /* Smooth CSS-grid accordion collapse/expand (avoids layout jump) */
+  .vcc-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  }
+
+  .vcc-collapse[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .vcc-collapse-inner {
+    overflow: hidden;
+  }
+
+  .vcc-chevron {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .vcc-chevron[data-open="true"] {
+    transform: rotate(180deg);
+  }
+
+  /* Subtle page/panel entry */
+  .vcc-fade-in {
+    animation: vccFadeIn 200ms ease-out;
+  }
+
+  /* Restrained micro-interaction */
+  .vcc-interactive {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  }
+
+  /* Sharp panel radius helper */
+  .vcc-panel {
+    background-color: var(--vcc-card);
+    border: 1px solid var(--vcc-border);
+    border-radius: var(--vcc-radius-panel);
+  }
+}
+
+@keyframes vccFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
